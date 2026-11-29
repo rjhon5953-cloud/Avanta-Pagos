@@ -4283,6 +4283,109 @@ function aplicarFiltrosDashboard() {
             });
         }
 
+function renumerarYGuardarRuta() {
+    const lista = document.getElementById('listaSecuenciaRuta');
+    if (!lista) return;
+    const items = Array.from(lista.querySelectorAll('.item-ruta-orden'));
+    const ordenIds = [];
+    items.forEach((el, idx) => {
+        const badge = el.querySelector('.badge-pos-ruta');
+        if (badge) badge.innerText = idx + 1;
+        ordenIds.push(parseInt(el.getAttribute('data-id'), 10));
+    });
+    const estado = document.getElementById('estadoOrdenRuta');
+    if (estado) {
+        estado.style.display = 'inline-block';
+        estado.style.background = '#fef3c7';
+        estado.style.color = '#b45309';
+        estado.innerText = 'Guardando...';
+    }
+    fetch('/api/ruta/guardar_orden', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orden: ordenIds })
+    }).then(r => r.json()).then(d => {
+        if (estado && d.status === 'ok') {
+            estado.style.background = '#dcfce7';
+            estado.style.color = '#15803d';
+            estado.innerText = 'Guardado ✓';
+            setTimeout(() => { estado.style.display = 'none'; }, 1600);
+        }
+    }).catch(() => {});
+}
+
+function abrirSaltoRuta(btn) {
+    const item = btn.closest('.item-ruta-orden');
+    const lista = document.getElementById('listaSecuenciaRuta');
+    if (!item || !lista) return;
+    const total = lista.querySelectorAll('.item-ruta-orden').length;
+    document.getElementById('saltoClienteId').value = item.getAttribute('data-id');
+    document.getElementById('saltoNombreCliente').innerText = item.getAttribute('data-nombre') || '';
+    document.getElementById('saltoMaxPos').innerText = total;
+    const inp = document.getElementById('saltoInputPos');
+    inp.max = total;
+    inp.value = btn.innerText.trim();
+    document.getElementById('modalSaltoRuta').style.display = 'flex';
+    setTimeout(() => { inp.focus(); inp.select(); }, 80);
+}
+
+function confirmarSaltoRuta(forzar) {
+    const lista = document.getElementById('listaSecuenciaRuta');
+    const cid = document.getElementById('saltoClienteId').value;
+    const items = Array.from(lista.querySelectorAll('.item-ruta-orden'));
+    const item = items.find(el => el.getAttribute('data-id') === cid);
+    if (!item) return;
+
+    let nuevaPos = forzar === 'fin' ? items.length : (forzar || parseInt(document.getElementById('saltoInputPos').value, 10) || 1);
+    nuevaPos = Math.max(1, Math.min(items.length, nuevaPos));
+
+    const sinItem = items.filter(el => el !== item);
+    const destino = sinItem[nuevaPos - 1] || null;
+    lista.insertBefore(item, destino);
+    document.getElementById('modalSaltoRuta').style.display = 'none';
+    renumerarYGuardarRuta();
+}
+
+function iniciarArrastreRuta(e, handle) {
+    e.preventDefault();
+    const item = handle.closest('.item-ruta-orden');
+    const lista = document.getElementById('listaSecuenciaRuta');
+    if (!item || !lista) return;
+
+    item.style.boxShadow = '0 10px 25px rgba(15,43,92,0.18)';
+    item.style.borderColor = '#1d4ed8';
+    item.style.transform = 'scale(1.015)';
+    handle.style.cursor = 'grabbing';
+
+    const onMove = (ev) => {
+        const y = ev.clientY;
+        const otros = Array.from(lista.querySelectorAll('.item-ruta-orden')).filter(el => el !== item && el.style.display !== 'none');
+        for (const otro of otros) {
+            const rect = otro.getBoundingClientRect();
+            const mitad = rect.top + rect.height / 2;
+            if (y < mitad) {
+                lista.insertBefore(item, otro);
+                return;
+            }
+        }
+        lista.appendChild(item);
+    };
+
+    const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        item.style.boxShadow = '0 2px 5px rgba(15,23,42,0.03)';
+        item.style.borderColor = '#e2e8f0';
+        item.style.transform = 'none';
+        handle.style.cursor = 'grab';
+        renumerarYGuardarRuta();
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+}
         function seleccionarTipoFlujoBal(tipo) {
             document.getElementById('tipo_mov').value = tipo;
             const bSal = document.getElementById('btnFlujoSalida');
@@ -6409,14 +6512,11 @@ def seccion_reordenar_ruta():
     conn = get_db()
     try:
         with conn.cursor() as cursor:
-            # 📊 Traemos los clientes activos en su orden actual de secuencia
             cursor.execute("SELECT id, nombre, orden, referencia, frecuencia FROM clientes WHERE ruta_id = %s AND estado = 'Activo' ORDER BY orden ASC, id DESC", (rid,))
             todos = cursor.fetchall()
     except Exception as e:
         print(f"Error al cargar orden de ruta: {e}")
         todos = []
-    finally:
-        pass
 
     total_ruta = len(todos)
     html_orden = f"""
@@ -6430,11 +6530,12 @@ def seccion_reordenar_ruta():
                 <div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;">{total_ruta} clientes activos en recorrido</div>
             </div>
         </div>
+        <span id="estadoOrdenRuta" style="font-size:11px; font-weight:800; color:#15803d; background:#dcfce7; padding:4px 9px; border-radius:99px; display:none;">Guardado</span>
     </div>
 
     <div style="background:#eff6ff; border:1px solid #dbeafe; border-radius:10px; padding:9px 12px; margin:0 4px 12px 4px; display:flex; align-items:center; gap:8px; text-align:left;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-        <span style="font-size:11.5px; color:#1e3a8a; font-weight:600; line-height:1.3;">Usa las flechas laterales para ajustar el orden de visita de tus clientes al instante.</span>
+        <span style="font-size:11.5px; color:#1e3a8a; font-weight:600; line-height:1.3;">Arrastra desde <b>⋮⋮</b> para reordenar o toca el <b>número azul</b> para saltar directo a una posición.</span>
     </div>
 
     <div style="position:relative; margin:0 4px 14px 4px;">
@@ -6450,40 +6551,24 @@ def seccion_reordenar_ruta():
     """
 
     for index, cl in enumerate(todos):
-        es_primero = (index == 0)
-        es_ultimo = (index == total_ruta - 1)
         freq_txt = cl.get("frecuencia") or "Diaria"
         freq_bg = "#dcfce7" if freq_txt == "Diaria" else "#fef3c7"
         freq_col = "#15803d" if freq_txt == "Diaria" else "#b45309"
-        nombre_lower = (cl.get("nombre") or "").lower()
+        nombre_txt = cl.get("nombre") or "Cliente"
+        nombre_lower = nombre_txt.lower()
         ref_lower = (cl.get("referencia") or "").lower()
 
-        btn_subir_html = (
-            '<span style="width:36px; height:36px; border-radius:10px; background:#f8fafc; color:#cbd5e1; border:1px solid #f1f5f9; display:flex; align-items:center; justify-content:center; cursor:default;">'
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></span>'
-            if es_primero else
-            f'<button type="button" onclick="postAccionAvanta(\'/mover/{cl["id"]}/subir\', \'/menu/ruta_orden\')" title="Subir posición" style="width:36px; height:36px; border-radius:10px; background:#eff6ff; color:#0f2b5c; border:1px solid #dbeafe; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent;">'
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>'
-        )
-
-        btn_bajar_html = (
-            '<span style="width:36px; height:36px; border-radius:10px; background:#f8fafc; color:#cbd5e1; border:1px solid #f1f5f9; display:flex; align-items:center; justify-content:center; cursor:default;">'
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>'
-            if es_ultimo else
-            f'<button type="button" onclick="postAccionAvanta(\'/mover/{cl["id"]}/bajar\', \'/menu/ruta_orden\')" title="Bajar posición" style="width:36px; height:36px; border-radius:10px; background:#eff6ff; color:#0f2b5c; border:1px solid #dbeafe; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent;">'
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>'
-        )
-
         html_orden += f"""
-        <div class="item-ruta-orden" data-filtro="{nombre_lower} {ref_lower}"
-             style="background:#ffffff; padding:11px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px; border-radius:13px; border:1px solid #e2e8f0; box-shadow:0 2px 5px rgba(15,23,42,0.03);">
+        <div class="item-ruta-orden" data-id="{cl['id']}" data-nombre="{nombre_txt}" data-filtro="{nombre_lower} {ref_lower}"
+             style="background:#ffffff; padding:11px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px; border-radius:13px; border:1px solid #e2e8f0; box-shadow:0 2px 5px rgba(15,23,42,0.03); transition:transform 0.12s ease, box-shadow 0.12s ease; user-select:none;">
             <div style="display:flex; align-items:center; gap:11px; flex:1; min-width:0; text-align:left;">
-                <div style="min-width:32px; height:32px; padding:0 6px; border-radius:9px; background:#0f2b5c; color:#ffffff; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <button type="button" class="badge-pos-ruta" onclick="abrirSaltoRuta(this)" title="Tocar para saltar a otra posición"
+                        style="min-width:34px; height:34px; padding:0 7px; border-radius:9px; background:#0f2b5c; color:#ffffff; font-size:12.5px; font-weight:800; border:none; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:pointer; -webkit-tap-highlight-color:transparent;">
                     {index + 1}
-                </div>
+                </button>
                 <div style="min-width:0; flex:1;">
                     <div style="display:flex; align-items:center; gap:6px;">
-                        <span style="font-weight:800; font-size:14px; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{cl['nombre']}</span>
+                        <span style="font-weight:800; font-size:14px; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{nombre_txt}</span>
                         <span style="background:{freq_bg}; color:{freq_col}; font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:5px; flex-shrink:0;">{freq_txt}</span>
                     </div>
                     <div style="display:flex; align-items:center; gap:4px; margin-top:3px; font-size:11.5px; color:#64748b; font-weight:500;">
@@ -6492,9 +6577,9 @@ def seccion_reordenar_ruta():
                     </div>
                 </div>
             </div>
-            <div style="display:flex; gap:6px; flex-shrink:0; align-items:center;">
-                {btn_subir_html}
-                {btn_bajar_html}
+            <div onpointerdown="iniciarArrastreRuta(event, this)" title="Mantén presionado y arrastra"
+                 style="width:38px; height:38px; border-radius:10px; background:#f8fafc; color:#64748b; border:1px solid #e2e8f0; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:grab; touch-action:none;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>
             </div>
         </div>
         """
@@ -6506,11 +6591,63 @@ def seccion_reordenar_ruta():
         </div>
         """
 
-    html_orden += "</div>"
+    html_orden += """
+    </div>
+
+    <!-- Modal rápido de salto de posición -->
+    <div id="modalSaltoRuta" onclick="if(event.target===this) this.style.display='none'"
+         style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#ffffff; width:100%; max-width:320px; border-radius:16px; padding:18px; box-shadow:0 20px 40px rgba(0,0,0,0.25); text-align:left;">
+            <div style="font-size:14px; font-weight:800; color:#0f2b5c;">Mover parada</div>
+            <div id="saltoNombreCliente" style="font-size:12.5px; color:#64748b; font-weight:600; margin-top:2px; margin-bottom:12px;"></div>
+            <input type="hidden" id="saltoClienteId">
+            <label style="font-size:12px; font-weight:700; color:#334155;">Nueva posición (1 a <span id="saltoMaxPos">1</span>):</label>
+            <input type="number" id="saltoInputPos" min="1" inputmode="numeric"
+                   style="width:100%; margin-top:6px; padding:11px 12px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:16px; font-weight:800; color:#0f172a; box-sizing:border-box; outline:none;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+                <button type="button" onclick="confirmarSaltoRuta(1)" style="padding:9px; border-radius:9px; border:1px solid #dbeafe; background:#eff6ff; color:#0f2b5c; font-size:12px; font-weight:800; cursor:pointer;">Al inicio (#1)</button>
+                <button type="button" onclick="confirmarSaltoRuta('fin')" style="padding:9px; border-radius:9px; border:1px solid #dbeafe; background:#eff6ff; color:#0f2b5c; font-size:12px; font-weight:800; cursor:pointer;">Al final</button>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+                <button type="button" onclick="document.getElementById('modalSaltoRuta').style.display='none'" style="padding:11px; border-radius:10px; border:1px solid #e2e8f0; background:#f8fafc; color:#475569; font-size:13px; font-weight:700; cursor:pointer;">Cancelar</button>
+                <button type="button" onclick="confirmarSaltoRuta()" style="padding:11px; border-radius:10px; border:none; background:#0f2b5c; color:#ffffff; font-size:13px; font-weight:800; cursor:pointer;">Mover</button>
+            </div>
+        </div>
+    </div>
+    """
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return render_template_string(html_orden)
     return render_template_string(HTML_TEMPLATE, contenido_html=render_template_string(html_orden))
+
+
+@app.route("/api/ruta/guardar_orden", methods=["POST"])
+def api_guardar_orden_ruta():
+    if not session.get("autenticado"):
+        return jsonify({"status": "error", "message": "Sesión expirada"}), 401
+    rid = int(session.get("ruta_id") or 1)
+    data = request.get_json(silent=True) or {}
+    ids = data.get("orden") or []
+    if not ids:
+        return jsonify({"status": "ok"})
+    conn = get_db()
+    try:
+        valores = [(int(cid), idx + 1) for idx, cid in enumerate(ids)]
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE clientes AS c
+                SET orden = v.orden
+                FROM (SELECT unnest(%s::int[]) AS id, unnest(%s::int[]) AS orden) AS v
+                WHERE c.id = v.id AND c.ruta_id = %s
+                """,
+                ([v[0] for v in valores], [v[1] for v in valores], rid),
+            )
+        conn.commit()
+        return jsonify({"status": "ok"})
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @app.route("/menu/listados")
 def seccion_listados_maestro():
