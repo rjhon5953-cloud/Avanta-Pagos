@@ -1918,9 +1918,9 @@ CONTENIDO_HTML = """
                         Cámara
                     </label>
                     <label style="display:flex; align-items:center; justify-content:center; gap:6px; padding:10px; border:1.5px dashed #64748b; border-radius:10px; background:#f8fafc; color:#334155; font-size:12px; font-weight:800; cursor:pointer;">
-                        <input type="file" id="foto_mov" accept="image/*,.pdf" style="display:none;" onchange="document.getElementById('lblFotoBalTxt').innerText = (this.files && this.files[0]) ? 'Archivo: ' + this.files[0].name : 'Sin archivo seleccionado'; if(typeof procesarImagenEnCaliente==='function') procesarImagenEnCaliente();">
+                        <input type="file" id="foto_mov" accept="image/*" style="display:none;" onchange="document.getElementById('lblFotoBalTxt').innerText = (this.files && this.files[0]) ? 'Archivo: ' + this.files[0].name : 'Sin archivo seleccionado'; if(typeof procesarImagenEnCaliente==='function') procesarImagenEnCaliente();">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                        Subir Archivo
+                        Galeria
                     </label>
                 </div>
                 <div id="lblFotoBalTxt" style="font-size:11px; color:#64748b; font-weight:600; text-align:center; margin-bottom:12px;">Sin archivo seleccionado</div>
