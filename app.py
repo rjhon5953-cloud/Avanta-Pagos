@@ -997,19 +997,10 @@ CONTENIDO_HTML = """
     {% set tel_limpio = (cliente.telefono if cliente else '') | tel_wa %}
     {% set tel_llamada = (cliente.telefono if cliente else '') | tel_call %}
 
-    <div style="padding:0 4px 28px 4px;">
-        <!-- Barra Superior de Navegación -->
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0 12px 0;">
-            <button type="button" onclick="navegarRuta('/menu/clientes')"
-                    style="background:#ffffff; border:1.5px solid #cbd5e1; color:#0f2b5c; padding:8px 13px; border-radius:10px; font-weight:800; font-size:12.5px; cursor:pointer; display:flex; align-items:center; gap:5px; box-shadow:0 2px 4px rgba(0,0,0,0.03);">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                Directorio
-            </button>
-            <span style="font-weight:800; color:#0f2b5c; font-size:13.5px; letter-spacing:0.3px;">EXPEDIENTE DEL CLIENTE</span>
-            <div style="width:74px;"></div>
-        </div>
-
+    <div style="padding:4px 4px 28px 4px;">
         {% if cliente %}
+        {% set cred_top = (creditos | selectattr('id', 'equalto', cliente.id) | list | first) or (creditos[0] if creditos else None) %}
+
         <!-- Tarjeta Ejecutiva del Titular -->
         <div style="background:linear-gradient(145deg, #0a1f44 0%, #0f2b5c 60%, #1e3a8a 100%); border-radius:16px; padding:16px; color:#ffffff; margin-bottom:12px; box-shadow:0 8px 20px rgba(15,43,92,0.2); display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:left;">
             <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
@@ -1030,8 +1021,7 @@ CONTENIDO_HTML = """
                    style="width:36px; height:36px; border-radius:10px; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.22); color:#ffffff; display:flex; align-items:center; justify-content:center; text-decoration:none;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                 </a>
-                {% set cred_top = (creditos | selectattr('id', 'equalto', cliente.id) | list | first) or (creditos[0] if creditos else None) %}
-                {% set ws_msg = ('Hola ' ~ cliente.nombre ~ ', le saludamos de Avanta Pagos. Le recordamos que mantiene ' ~ cred_top.cuotas_vencidas ~ ' cuota(s) vencida(s) con un saldo pendiente de $' ~ ('%.2f'|format(cred_top.saldo|float)) ~ '. Quedamos atentos a su abono.') if (cred_top and cred_top.cuotas_vencidas|int > 0) else '' %}
+                {% set ws_msg = ('Hola ' ~ cliente.nombre ~ ', le saludamos de Avanta Pagos. Le recordamos que mantiene ' ~ cred_top.cuotas_vencidas ~ ' cuota(s) vencida(s) con un saldo pendiente de ' ~ moneda ~ ('{:,.2f}'.format(cred_top.saldo|float)) ~ '. Quedamos atentos a su abono.') if (cred_top and cred_top.cuotas_vencidas|int > 0) else '' %}
                 <a href="https://wa.me/{{ tel_limpio }}{% if ws_msg %}?text={{ ws_msg|urlencode }}{% endif %}" target="_blank" title="WhatsApp"
                    style="width:36px; height:36px; border-radius:10px; background:#16a34a; color:#ffffff; display:flex; align-items:center; justify-content:center; text-decoration:none; box-shadow:0 3px 8px rgba(22,163,74,0.3);">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
@@ -1039,17 +1029,16 @@ CONTENIDO_HTML = """
             </div>
             {% endif %}
         </div>
-        
-        {% set cred_top = (creditos | selectattr('id', 'equalto', cliente.id) | list | first) or (creditos[0] if creditos else None) %}
+
         {% if cred_top %}
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:12px;">
             <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:10px 8px; text-align:center;">
                 <div style="font-size:9.5px; font-weight:800; color:#64748b; text-transform:uppercase;">Saldo Actual</div>
-                <div style="font-size:14px; font-weight:900; color:#0f2b5c; margin-top:2px;">{{ moneda }}{{ "%.2f"|format(cred_top.saldo|float) }}</div>
+                <div style="font-size:13.5px; font-weight:900; color:#0f2b5c; margin-top:2px;">{{ moneda }}{{ "{:,.2f}".format(cred_top.saldo|float) }}</div>
             </div>
             <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:10px 8px; text-align:center;">
                 <div style="font-size:9.5px; font-weight:800; color:#15803d; text-transform:uppercase;">Total Pagado</div>
-                <div style="font-size:14px; font-weight:900; color:#16a34a; margin-top:2px;">{{ moneda }}{{ "%.2f"|format(cred_top.pagado|float) }}</div>
+                <div style="font-size:13.5px; font-weight:900; color:#16a34a; margin-top:2px;">{{ moneda }}{{ "{:,.2f}".format(cred_top.pagado|float) }}</div>
             </div>
             <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:10px 8px; text-align:center;">
                 <div style="font-size:9.5px; font-weight:800; color:#64748b; text-transform:uppercase;">Vencimiento</div>
@@ -1059,7 +1048,7 @@ CONTENIDO_HTML = """
         </div>
         {% endif %}
 
-                <!-- Calificación Crediticia y Resumen Histórico -->
+        <!-- Calificación Crediticia y Resumen Histórico -->
         {% if calificacion %}
         <div style="background:{{ calificacion.bg }}; border:1.5px solid {{ calificacion.borde }}; border-radius:14px; padding:13px 14px; margin-bottom:12px; text-align:left;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
@@ -1070,7 +1059,7 @@ CONTENIDO_HTML = """
         </div>
         {% endif %}
 
-        <!-- Botón Único: HISTORIAL DE CRÉDITOS (Abre ventana emergente con Prestado, Abonado y Préstamos) -->
+        <!-- Botón Único: HISTORIAL DE CRÉDITOS -->
         {% if resumen %}
         <div onclick="document.getElementById('modalHistorialCreditosCliente').style.display='flex'"
             style="background:#ffffff; border:1.5px solid #cbd5e1; border-left:4px solid #0f2b5c; border-radius:13px; padding:12px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; box-shadow:0 2px 6px rgba(15,23,42,0.03);">
@@ -1086,7 +1075,7 @@ CONTENIDO_HTML = """
             <span style="font-size:11.5px; font-weight:800; color:#1d4ed8; background:#eff6ff; padding:4px 9px; border-radius:8px;">Ver ›</span>
         </div>
 
-        <!-- Modal Emergente con Resumen (Prestado / Abonado) e Historial de Todos los Créditos -->
+        <!-- Modal Emergente con Resumen e Historial de Todos los Créditos -->
         <div id="modalHistorialCreditosCliente" onclick="this.style.display='none'"
              style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.68); z-index:10000; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
             <div onclick="event.stopPropagation()"
@@ -1100,7 +1089,6 @@ CONTENIDO_HTML = """
                             style="background:rgba(255,255,255,0.15); border:none; color:#ffffff; width:28px; height:28px; border-radius:8px; font-size:15px; font-weight:800; cursor:pointer;">✕</button>
                 </div>
                 <div style="padding:14px; max-height:68vh; overflow-y:auto;">
-                    <!-- Totales Históricos (Prestado y Abonado) -->
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
                         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:11px; padding:10px; text-align:center;">
                             <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Total Prestado</div>
@@ -1123,9 +1111,9 @@ CONTENIDO_HTML = """
                             </span>
                         </div>
                         <div style="text-align:right;">
-                            <div style="font-size:11px; color:#64748b; font-weight:600;">Prestado: {{ moneda }}{{ "%.2f"|format(cr.monto|float) }}</div>
-                            <div style="font-size:11px; color:#64748b; font-weight:600;">Total: {{ moneda }}{{ "%.2f"|format(cr.monto_total|float) }}</div>
-                            <div style="font-size:13px; font-weight:900; color:{{ '#16a34a' if esta_liq else '#0f2b5c' }}; margin-top:2px;">Saldo: {{ moneda }}{{ "%.2f"|format(cr.saldo|float) }}</div>
+                            <div style="font-size:11px; color:#64748b; font-weight:600;">Prestado: {{ moneda }}{{ "{:,.2f}".format(cr.monto|float) }}</div>
+                            <div style="font-size:11px; color:#64748b; font-weight:600;">Total: {{ moneda }}{{ "{:,.2f}".format(cr.monto_total|float) }}</div>
+                            <div style="font-size:13px; font-weight:900; color:{{ '#16a34a' if esta_liq else '#0f2b5c' }}; margin-top:2px;">Saldo: {{ moneda }}{{ "{:,.2f}".format(cr.saldo|float) }}</div>
                         </div>
                     </div>
                     {% else %}
@@ -1142,80 +1130,95 @@ CONTENIDO_HTML = """
         </div>
         {% endif %}
 
-        <!-- HISTORIAL DE PAGOS (EXCLUSIVO DEL CRÉDITO ACTIVO ACTUAL) -->
+        <!-- Barra de Pestañas del Expediente -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; background:#e2e8f0; padding:4px; border-radius:12px; margin-bottom:12px;">
+            <button type="button" id="btnTabExpPagos" onclick="cambiarTabExpediente('pagos')"
+                    style="padding:9px 6px; border-radius:9px; border:none; background:#ffffff; color:#0f2b5c; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 1px 3px rgba(15,23,42,0.12);">
+                Plan de Pagos
+            </button>
+            <button type="button" id="btnTabExpDatos" onclick="cambiarTabExpediente('datos')"
+                    style="padding:9px 6px; border-radius:9px; border:none; background:transparent; color:#475569; font-size:12.5px; font-weight:700; cursor:pointer;">
+                Datos y Ubicación
+            </button>
+        </div>
+
         {% set cred_activo = (creditos | selectattr('id', 'equalto', cliente.id) | list | first) or (creditos[0] if creditos else None) %}
-        <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:14px; margin-bottom:12px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
-            <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:8px; margin-bottom:8px; border-bottom:1.5px solid #f1f5f9;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                    <span style="font-size:12.5px; font-weight:800; color:#0f2b5c; text-transform:uppercase; letter-spacing:0.3px;">Historial de Pagos (Activo)</span>
+
+        <!-- PESTAÑA 1: PLAN DE PAGOS -->
+        <div id="tabExpPagos">
+            <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:14px; margin-bottom:12px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
+                <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:8px; margin-bottom:8px; border-bottom:1.5px solid #f1f5f9;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                        <span style="font-size:12.5px; font-weight:800; color:#0f2b5c; text-transform:uppercase; letter-spacing:0.3px;">Historial de Pagos</span>
+                    </div>
+                    {% if cred_activo %}
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <span style="font-size:11px; font-weight:800; color:#0f2b5c; background:#eff6ff; padding:4px 8px; border-radius:6px;">Cuota: {{ moneda }}{{ "{:,.2f}".format(cred_activo.valor_cuota|float) }}</span>
+                        <button type="button" onclick="abrirTicketCreditoDesdeExp()"
+                            style="background:#0f2b5c; color:#ffffff; border:none; border-radius:6px; padding:5px 9px; font-size:10px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                            Ticket Crédito
+                        </button>
+                    </div>
+                    {% endif %}
                 </div>
-                {% if cred_activo %}
-                <div style="display:flex; align-items:center; gap:6px;">
-                    <span style="font-size:11px; font-weight:800; color:#0f2b5c; background:#eff6ff; padding:4px 8px; border-radius:6px;">Cuota: {{ moneda }}{{ "%.2f"|format(cred_activo.valor_cuota|float) }}</span>
-                    <button type="button" onclick="abrirTicketCreditoDesdeExp()"
-                        style="background:#0f2b5c; color:#ffffff; border:none; border-radius:6px; padding:5px 9px; font-size:10px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                        Ticket Crédito
-                    </button>
+
+                {% if cred_activo and cred_activo.detalle_pagos %}
+                <div style="max-height:340px; overflow-y:auto; overflow-x:hidden; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box;">
+                    <table style="width:100%; border-collapse:collapse; font-size:10.5px; table-layout:fixed;">
+                        <thead style="position:sticky; top:0; background:#f8fafc; z-index:1;">
+                            <tr style="border-bottom:1px solid #cbd5e1; color:#475569; text-align:left;">
+                                <th style="padding:6px 4px; width:24px;">#</th>
+                                <th style="padding:6px 4px; width:74px;">Fecha</th>
+                                <th style="padding:6px 4px;">Pagó el</th>
+                                <th style="padding:6px 4px; width:68px; text-align:right;">Abono</th>
+                                <th style="padding:6px 5px; width:66px; text-align:right;">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in cred_activo.detalle_pagos %}
+                            {% set v_cuota = p.valor|float %}
+                            {% set v_pagado = p.valor_pagado|float %}
+                            {% set es_completa = (p.pagado == 1 or v_pagado >= (v_cuota - 0.01)) %}
+                            {% set es_incompleta = (not es_completa and v_pagado > 0) %}
+                            {% set es_vencida = (not es_completa and not es_incompleta and p.fecha < hoy_str) %}
+                            {% set f_s = (p.fecha|string)[:10] %}
+                            {% set f_ddmmyyyy = (f_s[8:10] ~ '/' ~ f_s[5:7] ~ '/' ~ f_s[:4]) if '-' in f_s and f_s|length >= 10 else f_s %}
+                            {% set fp_s = (p.fecha_pago_real|string) if p.fecha_pago_real else '' %}
+                            {% set fp_fmt = (fp_s[8:10] ~ '/' ~ fp_s[5:7] ~ '/' ~ fp_s[:4] ~ fp_s[10:]) if '-' in fp_s[:10] and fp_s|length >= 10 else (fp_s if fp_s else '-') %}
+                            <tr translate="no" class="notranslate" style="border-bottom:1px solid #f1f5f9; background:{{ '#f0fdf4' if es_completa else ('#fffbeb' if es_incompleta else ('#fef2f2' if es_vencida else '#ffffff')) }};">
+                                <td style="padding:6px 4px; font-weight:800; color:#0f172a;">{{ p.numero }}</td>
+                                <td style="padding:6px 4px; color:#334155; font-weight:600; white-space:nowrap;">{{ f_ddmmyyyy }}</td>
+                                <td style="padding:6px 4px; color:#64748b; font-size:9.5px; line-height:1.2; word-break:break-word;">{{ fp_fmt }}</td>
+                                <td style="padding:6px 4px; text-align:right; font-weight:800; color:#0f172a;">
+                                    {% if es_completa %}
+                                    {{ moneda }}{{ "{:,.2f}".format(v_cuota) }}
+                                    {% else %}
+                                    {{ moneda }}{{ "{:,.2f}".format(v_pagado) }}<div style="font-size:9px; color:#64748b; font-weight:600;">/{{ moneda }}{{ "{:,.2f}".format(v_cuota) }}</div>
+                                    {% endif %}
+                                </td>
+                                <td style="padding:6px 5px; text-align:right; font-weight:900; color:{{ '#16a34a' if es_completa else ('#d97706' if es_incompleta else ('#dc2626' if es_vencida else '#64748b')) }};">
+                                    {% if es_completa or es_incompleta %}
+                                    <button type="button"
+                                        onclick="abrirTicketPagoDesdeExp('{{ p.numero }}', '{{ '%.2f'|format(v_pagado if v_pagado > 0 else v_cuota) }}', '{{ p.fecha_pago_real or p.fecha }}')"
+                                        style="background:#16a34a; color:#ffffff; border:none; border-radius:6px; padding:4px 6px; font-size:9.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:2px;">
+                                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                        Ticket
+                                    </button>
+                                    {% else %}
+                                    {{ 'Vencida' if es_vencida else 'Pendiente' }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
+                {% else %}
+                <div style="text-align:center; font-size:12px; color:#94a3b8; padding:14px 6px; font-weight:600;">Este cliente no tiene un crédito activo con cuotas pendientes.</div>
                 {% endif %}
             </div>
-
-            {% if cred_activo and cred_activo.detalle_pagos %}
-            <div style="max-height:250px; overflow-y:auto; overflow-x:hidden; border:1px solid #e2e8f0; border-radius:10px; width:100%; box-sizing:border-box;">
-                <table style="width:100%; border-collapse:collapse; font-size:10.5px; table-layout:fixed;">
-                    <thead style="position:sticky; top:0; background:#f8fafc; z-index:1;">
-                        <tr style="border-bottom:1px solid #cbd5e1; color:#475569; text-align:left;">
-                            <th style="padding:6px 4px; width:24px;">#</th>
-                            <th style="padding:6px 4px; width:74px;">Fecha</th>
-                            <th style="padding:6px 4px;">Pagó el</th>
-                            <th style="padding:6px 4px; width:64px; text-align:right;">Abono</th>
-                            <th style="padding:6px 5px; width:66px; text-align:right;">Estado</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for p in cred_activo.detalle_pagos %}
-                        {% set v_cuota = p.valor|float %}
-                        {% set v_pagado = p.valor_pagado|float %}
-                        {% set es_completa = (p.pagado == 1 or v_pagado >= (v_cuota - 0.01)) %}
-                        {% set es_incompleta = (not es_completa and v_pagado > 0) %}
-                        {% set es_vencida = (not es_completa and not es_incompleta and p.fecha < hoy_str) %}
-                        {% set f_s = (p.fecha|string)[:10] %}
-                        {% set f_ddmmyyyy = (f_s[8:10] ~ '/' ~ f_s[5:7] ~ '/' ~ f_s[:4]) if '-' in f_s and f_s|length >= 10 else f_s %}
-                        {% set fp_s = (p.fecha_pago_real|string) if p.fecha_pago_real else '' %}
-                        {% set fp_fmt = (fp_s[8:10] ~ '/' ~ fp_s[5:7] ~ '/' ~ fp_s[:4] ~ fp_s[10:]) if '-' in fp_s[:10] and fp_s|length >= 10 else (fp_s if fp_s else '-') %}
-                        <tr translate="no" class="notranslate" style="border-bottom:1px solid #f1f5f9; background:{{ '#f0fdf4' if es_completa else ('#fffbeb' if es_incompleta else ('#fef2f2' if es_vencida else '#ffffff')) }};">
-                            <td style="padding:6px 4px; font-weight:800; color:#0f172a;">{{ p.numero }}</td>
-                            <td style="padding:6px 4px; color:#334155; font-weight:600; white-space:nowrap;">{{ f_ddmmyyyy }}</td>
-                            <td style="padding:6px 4px; color:#64748b; font-size:9.5px; line-height:1.2; word-break:break-word;">{{ fp_fmt }}</td>
-                            <td style="padding:6px 4px; text-align:right; font-weight:800; color:#0f172a;">
-                                {% if es_completa %}
-                                {{ moneda }}{{ "%.2f"|format(v_cuota) }}
-                                {% else %}
-                                {{ moneda }}{{ "%.2f"|format(v_pagado) }}<div style="font-size:9px; color:#64748b; font-weight:600;">/{{ moneda }}{{ "%.2f"|format(v_cuota) }}</div>
-                                {% endif %}
-                            </td>
-                            <td style="padding:6px 5px; text-align:right; font-weight:900; color:{{ '#16a34a' if es_completa else ('#d97706' if es_incompleta else ('#dc2626' if es_vencida else '#64748b')) }};">
-                                {% if es_completa or es_incompleta %}
-                                <button type="button"
-                                    onclick="abrirTicketPagoDesdeExp('{{ p.numero }}', '{{ '%.2f'|format(v_pagado if v_pagado > 0 else v_cuota) }}', '{{ p.fecha_pago_real or p.fecha }}')"
-                                    style="background:#16a34a; color:#ffffff; border:none; border-radius:6px; padding:4px 6px; font-size:9.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:2px;">
-                                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                                    Ticket
-                                </button>
-                                {% else %}
-                                {{ 'Vencida' if es_vencida else 'Pendiente' }}
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <div style="text-align:center; font-size:12px; color:#94a3b8; padding:14px 6px; font-weight:600;">Este cliente no tiene un crédito activo con cuotas pendientes.</div>
-            {% endif %}
         </div>
 
         {% if cred_activo %}
@@ -1237,90 +1240,93 @@ CONTENIDO_HTML = """
         </div>
         {% endif %}
 
-        <!-- Geolocalización del Cliente -->
-        <div style="margin-bottom:12px;">
-            {% if cliente and cliente.latitud and cliente.longitud %}
-                <button type="button" onclick="abrirGpsCliente('{{ cliente.latitud|default('') }}', '{{ cliente.longitud|default('') }}')"
-                        style="width:100%; padding:13px; background:linear-gradient(135deg, #16a34a, #15803d); color:#ffffff; border:none; border-radius:12px; font-weight:800; font-size:13.5px; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; box-shadow:0 4px 12px rgba(22,163,74,0.22);">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                    Abrir Ubicación en Google Maps
-                </button>
-            {% else %}
-                <div style="padding:11px 12px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:12px; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                    <div style="display:flex; align-items:center; gap:7px;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                        <span>Sin GPS guardado.</span>
-                    </div>
-                    <button type="button" onclick="guardarGpsExpediente({{ cliente.id }}, this)" style="background:#0f2b5c; color:#ffffff; border:none; border-radius:8px; padding:6px 10px; font-size:11px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; flex-shrink:0;">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                        Guardar GPS ahora
+        <!-- PESTAÑA 2: DATOS Y UBICACIÓN -->
+        <div id="tabExpDatos" style="display:none;">
+            <!-- Geolocalización del Cliente -->
+            <div style="margin-bottom:12px;">
+                {% if cliente and cliente.latitud and cliente.longitud %}
+                    <button type="button" onclick="abrirGpsCliente('{{ cliente.latitud|default('') }}', '{{ cliente.longitud|default('') }}')"
+                            style="width:100%; padding:13px; background:linear-gradient(135deg, #16a34a, #15803d); color:#ffffff; border:none; border-radius:12px; font-weight:800; font-size:13.5px; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; box-shadow:0 4px 12px rgba(22,163,74,0.22);">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        Abrir Ubicación en Google Maps
                     </button>
-                </div>
-            {% endif %}
-        </div>
-
-        <!-- Ficha de Datos Personales y Acciones -->
-        <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
-            <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                <span style="font-size:12.5px; font-weight:800; color:#0f2b5c; text-transform:uppercase; letter-spacing:0.3px;">Datos del Titular</span>
-            </div>
-
-            <div style="margin-bottom:10px;">
-                <label style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Nombre Completo</label>
-                <input type="text" id="perf_nombre" value="{{ cliente.nombre if cliente else '' }}" readonly class="input-perfil"
-                       style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px; font-size:14px; font-weight:700; color:#0f172a; box-sizing:border-box;">
-            </div>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
-                <div>
-                    <label style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Identificación / Cédula</label>
-                    <input type="text" id="perf_cedula" value="{{ cliente.identificacion if cliente else '' }}" readonly class="input-perfil"
-                        style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px; font-size:13.5px; font-weight:700; color:#0f172a; box-sizing:border-box;">
-                </div>
-                <div>
-                    <label style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Teléfono / WhatsApp</label>
-                    <input type="text" id="perf_telefono" value="{{ (cliente.telefono or '') if cliente else '' }}" readonly class="input-perfil"
-                           style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px; font-size:13.5px; font-weight:700; color:#0f172a; box-sizing:border-box;">
-                </div>
-            </div>
-
-            <div style="margin-bottom:10px;">
-                <label style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Dirección Escrita</label>
-                <input type="text" id="perf_direccion" value="{{ (cliente.direccion or '') if cliente else '' }}" readonly class="input-perfil"
-                       style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px; font-size:13.5px; font-weight:600; color:#0f172a; box-sizing:border-box;">
-            </div>
-
-            <div style="margin-bottom:14px;">
-                <label style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Referencia / Negocio</label>
-                <input type="text" id="perf_referencia" value="{{ (cliente.referencia or '') if cliente else '' }}" readonly class="input-perfil"
-                       style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px; font-size:13.5px; font-weight:600; color:#0f172a; box-sizing:border-box;">
-            </div>
-
-            <div style="display:flex; gap:8px;">
-                <button type="button" id="btnEditarPerfil" onclick="toggleEdicionPerfil({{ cliente.id if cliente else 0 }})"
-                        style="flex:1; padding:12px 10px; background:#f8fafc; color:#0f2b5c; border:1.5px solid #cbd5e1; border-radius:11px; font-weight:800; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                    Modificar
-                </button>
-                {% set tiene_saldo_activo = (cred_activo and cred_activo.saldo > 0.01) %}
-                {% if tiene_saldo_activo %}
-                <button type="button" onclick="mostrarAvisoSaldoActivo('{{ "%.2f"|format(cred_activo.saldo|float) }}')"
-                        style="flex:1.35; padding:12px 10px; background:#cbd5e1; color:#475569; border:1.5px solid #94a3b8; border-radius:11px; font-weight:800; font-size:12.5px; cursor:not-allowed; display:flex; align-items:center; justify-content:center; gap:5px;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    Saldo Activo ({{ moneda }}{{ "%.2f"|format(cred_activo.saldo|float) }})
-                </button>
                 {% else %}
-                <button type="button" onclick="navegarRuta('/mover_renovacion/{{ cliente.id if cliente else 0 }}')"
-                        style="flex:1.35; padding:12px 10px; background:linear-gradient(135deg, #0f2b5c, #1e3a8a); color:#ffffff; border:none; border-radius:11px; font-weight:800; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 3px 8px rgba(15,43,92,0.2);">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                    Conceder Crédito
-                </button>
+                    <div style="padding:11px 12px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:12px; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <div style="display:flex; align-items:center; gap:7px;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            <span>Sin GPS guardado.</span>
+                        </div>
+                        <button type="button" onclick="guardarGpsExpediente({{ cliente.id }}, this)" style="background:#0f2b5c; color:#ffffff; border:none; border-radius:8px; padding:6px 10px; font-size:11px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; flex-shrink:0;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            Guardar GPS ahora
+                        </button>
+                    </div>
                 {% endif %}
             </div>
+
+            <!-- Ficha de Datos Personales y Acciones -->
+            <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span style="font-size:12.5px; font-weight:800; color:#0f2b5c; text-transform:uppercase; letter-spacing:0.3px;">Datos del Titular</span>
+                </div>
+
+                <div style="margin-bottom:10px;">
+                    <label style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Nombre Completo</label>
+                    <input type="text" id="perf_nombre" value="{{ cliente.nombre if cliente else '' }}" readonly class="input-perfil"
+                           style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px; font-size:14px; font-weight:700; color:#0f172a; box-sizing:border-box;">
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+                    <div>
+                        <label style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Identificación / Cédula</label>
+                        <input type="text" id="perf_cedula" value="{{ cliente.identificacion if cliente else '' }}" readonly class="input-perfil"
+                            style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px; font-size:13.5px; font-weight:700; color:#0f172a; box-sizing:border-box;">
+                    </div>
+                    <div>
+                        <label style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Teléfono / WhatsApp</label>
+                        <input type="text" id="perf_telefono" value="{{ (cliente.telefono or '') if cliente else '' }}" readonly class="input-perfil"
+                               style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px; font-size:13.5px; font-weight:700; color:#0f172a; box-sizing:border-box;">
+                    </div>
+                </div>
+
+                <div style="margin-bottom:10px;">
+                    <label style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Dirección Escrita</label>
+                    <input type="text" id="perf_direccion" value="{{ (cliente.direccion or '') if cliente else '' }}" readonly class="input-perfil"
+                           style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px; font-size:13.5px; font-weight:600; color:#0f172a; box-sizing:border-box;">
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <label style="font-size:11.5px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Referencia / Negocio</label>
+                    <input type="text" id="perf_referencia" value="{{ (cliente.referencia or '') if cliente else '' }}" readonly class="input-perfil"
+                           style="width:100%; padding:11px 12px; border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px; font-size:13.5px; font-weight:600; color:#0f172a; box-sizing:border-box;">
+                </div>
+
+                <div style="display:flex; gap:8px;">
+                    <button type="button" id="btnEditarPerfil" onclick="toggleEdicionPerfil({{ cliente.id if cliente else 0 }})"
+                            style="flex:1; padding:12px 10px; background:#f8fafc; color:#0f2b5c; border:1.5px solid #cbd5e1; border-radius:11px; font-weight:800; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        Modificar
+                    </button>
+                    {% set tiene_saldo_activo = (cred_activo and cred_activo.saldo > 0.01) %}
+                    {% if tiene_saldo_activo %}
+                    <button type="button" onclick="mostrarAvisoSaldoActivo('{{ '{:,.2f}'.format(cred_activo.saldo|float) }}')"
+                            style="flex:1.35; padding:12px 10px; background:#cbd5e1; color:#475569; border:1.5px solid #94a3b8; border-radius:11px; font-weight:800; font-size:12.5px; cursor:not-allowed; display:flex; align-items:center; justify-content:center; gap:5px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        Saldo Activo ({{ moneda }}{{ "{:,.2f}".format(cred_activo.saldo|float) }})
+                    </button>
+                    {% else %}
+                    <button type="button" onclick="navegarRuta('/mover_renovacion/{{ cliente.id if cliente else 0 }}')"
+                            style="flex:1.35; padding:12px 10px; background:linear-gradient(135deg, #0f2b5c, #1e3a8a); color:#ffffff; border:none; border-radius:11px; font-weight:800; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 3px 8px rgba(15,43,92,0.2);">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Conceder Crédito
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
         </div>
+        {% endif %}
     </div>
-{% endif %}
 
 {% elif vista == 'embed_creditos_maestros' or vista == 'creditos_maestros' %}
     <div class="section-header-title"><i class="fa-solid fa-hand-holding-dollar"></i> CONTROL MAESTRO DE GESTIÓN</div>
@@ -4419,6 +4425,22 @@ function iniciarArrastreRuta(e, handle) {
 function cambiarTabBalance(tab) {
     const paneles = { movs: 'tabBalMovs', reg: 'tabBalReg', cierre: 'tabBalCierre' };
     const botones = { movs: 'btnTabBalMovs', reg: 'btnTabBalReg', cierre: 'btnTabBalCierre' };
+    Object.keys(paneles).forEach(k => {
+        const p = document.getElementById(paneles[k]);
+        const b = document.getElementById(botones[k]);
+        if (p) p.style.display = (k === tab) ? 'block' : 'none';
+        if (b) {
+            b.style.background = (k === tab) ? '#ffffff' : 'transparent';
+            b.style.color = (k === tab) ? '#0f2b5c' : '#475569';
+            b.style.fontWeight = (k === tab) ? '800' : '700';
+            b.style.boxShadow = (k === tab) ? '0 1px 3px rgba(15,23,42,0.12)' : 'none';
+        }
+    });
+}
+
+function cambiarTabExpediente(tab) {
+    const paneles = { pagos: 'tabExpPagos', datos: 'tabExpDatos' };
+    const botones = { pagos: 'btnTabExpPagos', datos: 'btnTabExpDatos' };
     Object.keys(paneles).forEach(k => {
         const p = document.getElementById(paneles[k]);
         const b = document.getElementById(botones[k]);
