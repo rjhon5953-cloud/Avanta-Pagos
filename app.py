@@ -15,35 +15,6 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-MONEDAS_POR_TZ = {
-    "America/Guayaquil": ("$", "USD"),
-    "America/Bogota": ("$", "COP"),
-    "America/Lima": ("S/", "PEN"),
-    "America/Mexico_City": ("$", "MXN"),
-    "America/Monterrey": ("$", "MXN"),
-    "America/Tijuana": ("$", "MXN"),
-    "America/Santiago": ("$", "CLP"),
-    "America/Argentina/Buenos_Aires": ("$", "ARS"),
-    "America/La_Paz": ("Bs", "BOB"),
-    "America/Asuncion": ("₲", "PYG"),
-    "America/Montevideo": ("$U", "UYU"),
-    "America/Caracas": ("Bs", "VES"),
-    "America/Santo_Domingo": ("RD$", "DOP"),
-    "America/Guatemala": ("Q", "GTQ"),
-    "America/Tegucigalpa": ("L", "HNL"),
-    "America/Managua": ("C$", "NIO"),
-    "America/Costa_Rica": ("₡", "CRC"),
-    "America/Panama": ("$", "USD"),
-    "America/El_Salvador": ("$", "USD"),
-    "America/Sao_Paulo": ("R$", "BRL"),
-    "America/New_York": ("$", "USD"),
-    "America/Los_Angeles": ("$", "USD"),
-    "Europe/Madrid": ("€", "EUR"),
-    "Europe/London": ("£", "GBP"),
-}
-
-def detectar_moneda_por_tz(tz_name):
-    return MONEDAS_POR_TZ.get(tz_name, ("$", "USD"))
 
 def obtener_tz_activa():
     tz_name = session.get("tz") or "UTC"
@@ -55,37 +26,91 @@ def obtener_tz_activa():
 def ahora_local():
     return datetime.now(obtener_tz_activa())
 
-def detectar_moneda_por_tz(tz_name):
-    return MONEDAS_POR_TZ.get(tz_name, ("$", "USD"))
-
 import re
 
-PREFIJOS_TEL_POR_TZ = {
-    "America/Guayaquil": "593",
-    "America/Bogota": "57",
-    "America/Lima": "51",
-    "America/Mexico_City": "52",
-    "America/Monterrey": "52",
-    "America/Tijuana": "52",
-    "America/Santiago": "56",
-    "America/Argentina/Buenos_Aires": "54",
-    "America/La_Paz": "591",
-    "America/Asuncion": "595",
-    "America/Montevideo": "598",
-    "America/Caracas": "58",
-    "America/Santo_Domingo": "1",
-    "America/Guatemala": "502",
-    "America/Tegucigalpa": "504",
-    "America/Managua": "505",
-    "America/Costa_Rica": "506",
-    "America/Panama": "507",
-    "America/El_Salvador": "503",
-    "America/Sao_Paulo": "55",
-    "America/New_York": "1",
-    "America/Los_Angeles": "1",
-    "Europe/Madrid": "34",
-    "Europe/London": "44",
+# Código ISO -> (símbolo, código_moneda, prefijo_tel)
+PAISES_CONFIG = {
+    "EC": ("$", "USD", "593"),
+    "CO": ("$", "COP", "57"),
+    "PE": ("S/", "PEN", "51"),
+    "MX": ("$", "MXN", "52"),
+    "CL": ("$", "CLP", "56"),
+    "AR": ("$", "ARS", "54"),
+    "BO": ("Bs", "BOB", "591"),
+    "PY": ("₲", "PYG", "595"),
+    "UY": ("$U", "UYU", "598"),
+    "VE": ("Bs", "VES", "58"),
+    "DO": ("RD$", "DOP", "1"),
+    "GT": ("Q", "GTQ", "502"),
+    "HN": ("L", "HNL", "504"),
+    "NI": ("C$", "NIO", "505"),
+    "CR": ("₡", "CRC", "506"),
+    "PA": ("$", "USD", "507"),
+    "SV": ("$", "USD", "503"),
+    "BR": ("R$", "BRL", "55"),
+    "US": ("$", "USD", "1"),
+    "CA": ("$", "CAD", "1"),
+    "ES": ("€", "EUR", "34"),
+    "PT": ("€", "EUR", "351"),
+    "FR": ("€", "EUR", "33"),
+    "IT": ("€", "EUR", "39"),
+    "DE": ("€", "EUR", "49"),
+    "GB": ("£", "GBP", "44"),
 }
+
+TZ_A_PAIS = {
+    "America/Guayaquil": "EC", "Pacific/Galapagos": "EC",
+    "America/Bogota": "CO",
+    "America/Lima": "PE",
+    "America/Mexico_City": "MX", "America/Monterrey": "MX", "America/Tijuana": "MX",
+    "America/Cancun": "MX", "America/Merida": "MX", "America/Chihuahua": "MX",
+    "America/Hermosillo": "MX", "America/Mazatlan": "MX", "America/Matamoros": "MX",
+    "America/Santiago": "CL", "Pacific/Easter": "CL",
+    "America/Buenos_Aires": "AR",
+    "America/La_Paz": "BO",
+    "America/Asuncion": "PY",
+    "America/Montevideo": "UY",
+    "America/Caracas": "VE",
+    "America/Santo_Domingo": "DO",
+    "America/Guatemala": "GT",
+    "America/Tegucigalpa": "HN",
+    "America/Managua": "NI",
+    "America/Costa_Rica": "CR",
+    "America/Panama": "PA",
+    "America/El_Salvador": "SV",
+    "America/Sao_Paulo": "BR", "America/Fortaleza": "BR", "America/Recife": "BR",
+    "America/Bahia": "BR", "America/Belem": "BR", "America/Manaus": "BR",
+    "America/Cuiaba": "BR", "America/Campo_Grande": "BR", "America/Porto_Velho": "BR",
+    "America/Rio_Branco": "BR", "America/Noronha": "BR",
+    "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US",
+    "America/Los_Angeles": "US", "America/Phoenix": "US", "America/Anchorage": "US",
+    "Pacific/Honolulu": "US",
+    "America/Toronto": "CA", "America/Vancouver": "CA", "America/Edmonton": "CA",
+    "America/Winnipeg": "CA", "America/Halifax": "CA",
+    "Europe/Madrid": "ES", "Atlantic/Canary": "ES",
+    "Europe/Lisbon": "PT",
+    "Europe/Paris": "FR",
+    "Europe/Rome": "IT",
+    "Europe/Berlin": "DE",
+    "Europe/London": "GB",
+}
+
+def detectar_pais(tz_name=None):
+    tz = str(tz_name or session.get("tz") or "").strip()
+    if tz.startswith("America/Argentina/"):
+        return "AR"
+    if tz in TZ_A_PAIS:
+        return TZ_A_PAIS[tz]
+    # Respaldo automático por IP en Render/Cloudflare para cualquier otro país/ciudad
+    ip_country = (request.headers.get("CF-IPCountry") or "").strip().upper()
+    if ip_country in PAISES_CONFIG:
+        return ip_country
+    return "US"
+
+def detectar_moneda_por_tz(tz_name):
+    pais = detectar_pais(tz_name)
+    simbolo, codigo, _ = PAISES_CONFIG.get(pais, ("$", "USD", "1"))
+    return (simbolo, codigo)
 
 def formatear_telefono_global(telefono, con_mas=False):
     raw = str(telefono or "").strip()
@@ -99,7 +124,8 @@ def formatear_telefono_global(telefono, con_mas=False):
         return ""
 
     if not ya_internacional:
-        prefijo = PREFIJOS_TEL_POR_TZ.get(session.get("tz") or "", "")
+        pais = detectar_pais()
+        _, _, prefijo = PAISES_CONFIG.get(pais, ("$", "USD", ""))
         if prefijo:
             if digitos.startswith(prefijo) and len(digitos) >= len(prefijo) + 8:
                 pass
