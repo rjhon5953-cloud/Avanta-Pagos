@@ -1746,7 +1746,6 @@ CONTENIDO_HTML = """
         </form>
     </div>
 
-
 {% elif vista == 'balance' or vista == 'gastos' %}
     <div style="padding:0 4px 28px 4px;">
         <!-- Cabecera Corporativa -->
@@ -1765,10 +1764,10 @@ CONTENIDO_HTML = """
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <span style="font-size:11px; font-weight:700; color:#cbd5e1; text-transform:uppercase; letter-spacing:0.6px;">Efectivo Líquido Neto</span>
                 <span style="background:rgba(22,163,74,0.22); border:1px solid rgba(74,222,128,0.4); color:#86efac; font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:20px;">
-                    Base: {{ moneda }}{{ "%.2f"|format(caja_base) }}
+                    Base: {{ moneda }}{{ "{:,.2f}".format(caja_base|float) }}
                 </span>
             </div>
-            <div style="font-size:28px; font-weight:900; letter-spacing:-0.5px; line-height:1.1;">{{ moneda_codigo }} {{ moneda }}{{ "%.2f"|format(efectivo_neto) }}</div>
+            <div style="font-size:27px; font-weight:900; letter-spacing:-0.5px; line-height:1.1;">{{ moneda_codigo }} {{ moneda }}{{ "{:,.2f}".format(efectivo_neto|float) }}</div>
             <div style="font-size:11px; color:#94a3b8; font-weight:600; margin-top:6px;">
                 Estado de jornada: <b style="color:#ffffff;">{{ balance_estado }}</b>
             </div>
@@ -1781,60 +1780,103 @@ CONTENIDO_HTML = """
                     <span style="width:8px; height:8px; border-radius:50%; background:#16a34a;"></span>
                     <span style="font-size:10.5px; font-weight:800; color:#64748b; text-transform:uppercase;">Entradas</span>
                 </div>
-                <div style="font-size:17px; font-weight:900; color:#16a34a; margin-top:5px;">+{{ moneda_codigo }} {{ moneda }}{{ "%.2f"|format(entradas_totales) }}</div>
+                <div style="font-size:16px; font-weight:900; color:#16a34a; margin-top:5px;">+{{ moneda_codigo }} {{ moneda }}{{ "{:,.2f}".format(entradas_totales|float) }}</div>
             </div>
             <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:12px 14px; text-align:left; box-shadow:0 2px 5px rgba(15,23,42,0.02);">
                 <div style="display:flex; align-items:center; gap:6px;">
                     <span style="width:8px; height:8px; border-radius:50%; background:#ef4444;"></span>
                     <span style="font-size:10.5px; font-weight:800; color:#64748b; text-transform:uppercase;">Salidas / Gastos</span>
                 </div>
-                <div style="font-size:17px; font-weight:900; color:#ef4444; margin-top:5px;">-{{ moneda_codigo }} {{ moneda }}{{ "%.2f"|format(salidas_totales) }}</div>
+                <div style="font-size:16px; font-weight:900; color:#ef4444; margin-top:5px;">-{{ moneda_codigo }} {{ moneda }}{{ "{:,.2f}".format(salidas_totales|float) }}</div>
             </div>
         </div>
 
-        <!-- Bloque Cierre de Jornada Diaria -->
-        <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:15px; margin-bottom:12px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
-            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span style="font-size:13.5px; font-weight:800; color:#0f2b5c;">Cierre de Jornada Diaria</span>
-            </div>
-            <p style="font-size:11.5px; color:#64748b; line-height:1.4; margin:0 0 12px 0;">
-                Al finalizar el día, ingresa el dinero neto del balance para auditar y cerrar la jornada de cobranza.
-            </p>
+        <!-- Barra de Pestañas Profesionales -->
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; background:#e2e8f0; padding:4px; border-radius:12px; margin-bottom:12px;">
+            <button type="button" id="btnTabBalMovs" onclick="cambiarTabBalance('movs')"
+                    style="padding:9px 4px; border-radius:9px; border:none; background:#ffffff; color:#0f2b5c; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 1px 3px rgba(15,23,42,0.12);">
+                Movimientos
+            </button>
+            <button type="button" id="btnTabBalReg" onclick="cambiarTabBalance('reg')"
+                    style="padding:9px 4px; border-radius:9px; border:none; background:transparent; color:#475569; font-size:12px; font-weight:700; cursor:pointer;">
+                + Registrar
+            </button>
+            <button type="button" id="btnTabBalCierre" onclick="cambiarTabBalance('cierre')"
+                    style="padding:9px 4px; border-radius:9px; border:none; background:transparent; color:#475569; font-size:12px; font-weight:700; cursor:pointer;">
+                Cerrar Caja
+            </button>
+        </div>
 
-            {% if balance_estado != 'Abierta' %}
-                <div style="background:#f0fdf4; border:1px solid #bbf7d0; color:#15803d; padding:12px; border-radius:10px; font-size:12px; font-weight:700; text-align:center;">
-                    JORNADA CERRADA CON ÉXITO<br><span style="font-weight:600; font-size:11.5px;">{{ balance_estado }}</span>
+        <!-- PESTAÑA 1: Historial de Movimientos -->
+        <div id="tabBalMovs" style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:10px; margin-bottom:8px; border-bottom:1.5px solid #f1f5f9; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:7px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    <span style="font-size:13.5px; font-weight:800; color:#0f2b5c;">Movimientos de Hoy</span>
                 </div>
-            {% else %}
-                <form action="/api/balance/cerrar_caja" method="POST" style="display:flex; flex-direction:column; gap:10px;">
-                    <input type="hidden" name="efectivo_sistema" value="{{ efectivo_neto }}">
-                    <div>
-                        <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:5px;">Ingrese Efectivo ($)</label>
-                        <input type="number" step="any" name="efectivo_real" required placeholder="Ej: {{ '%.2f'|format(efectivo_neto) }}"
-                               style="width:100%; padding:12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:16px; font-weight:800; color:#0f172a; box-sizing:border-box;">
+                <div style="display:flex; gap:4px;">
+                    <button type="button" class="chip-hist-bal" onclick="filtrarHistorialBal('Todos', this)" style="padding:4px 9px; border-radius:99px; border:none; background:#0f2b5c; color:#ffffff; font-size:10.5px; font-weight:800; cursor:pointer;">Todos</button>
+                    <button type="button" class="chip-hist-bal" onclick="filtrarHistorialBal('Entrada', this)" style="padding:4px 9px; border-radius:99px; border:none; background:#f1f5f9; color:#475569; font-size:10.5px; font-weight:700; cursor:pointer;">Entradas</button>
+                    <button type="button" class="chip-hist-bal" onclick="filtrarHistorialBal('Salida', this)" style="padding:4px 9px; border-radius:99px; border:none; background:#f1f5f9; color:#475569; font-size:10.5px; font-weight:700; cursor:pointer;">Salidas</button>
+                </div>
+            </div>
+
+            {% if gastos_list %}
+                {% for g in gastos_list %}
+                {% set es_entrada = (g.tipo == 'Entrada') %}
+                <div class="item-hist-bal" data-tipo="{{ 'Entrada' if es_entrada else 'Salida' }}"
+                     style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #f1f5f9; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                        <div style="width:30px; height:30px; border-radius:8px; background:{{ '#dcfce7' if es_entrada else '#fef2f2' }}; color:{{ '#15803d' if es_entrada else '#dc2626' }}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                            {% if es_entrada %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                            {% else %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                            {% endif %}
+                        </div>
+                        <div style="min-width:0;">
+                            <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:{{ '#15803d' if es_entrada else '#dc2626' }}; letter-spacing:0.3px;">{{ g.categoria }}</div>
+                            <div style="font-size:12.5px; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ g.concepto | replace('🔸', '') | trim }}</div>
+                        </div>
                     </div>
-                    <button type="submit" style="width:100%; padding:13px; background:linear-gradient(135deg, #e11d48, #be123c); color:#ffffff; border:none; border-radius:10px; font-size:14px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(225,29,72,0.22);">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        Cerrar Caja
-                    </button>
-                </form>
+
+                    <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                        <span style="font-weight:900; font-size:13.5px; color:{{ '#16a34a' if es_entrada else '#ef4444' }};">
+                            {{ '+' if es_entrada else '-' }}{{ moneda }}{{ "{:,.2f}".format(g.monto|float) }}
+                        </span>
+
+                        {% if g.comprobante and g.comprobante != "None" and g.comprobante != "" %}
+                            <button type="button" onclick="cargarYVerFoto({{ g.id }})" title="Ver comprobante"
+                                    style="width:28px; height:28px; border-radius:7px; background:#eff6ff; color:#1d4ed8; border:1px solid #dbeafe; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                            </button>
+                        {% endif %}
+
+                        {% if "MICROSEGURO" not in g.concepto and "RECAUDACIÓN DE CUOTAS" not in g.concepto and g.id != 0 %}
+                            <button type="button" onclick="postAccionAvanta('/api/eliminar_gasto/{{ g.id }}', '/menu/balance', '¿Eliminar este registro del balance?')" title="Eliminar"
+                               style="width:28px; height:28px; border-radius:7px; background:#fef2f2; color:#dc2626; border:1px solid #fecaca; display:flex; align-items:center; justify-content:center;">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align:center; font-size:12.5px; color:#94a3b8; padding:22px 8px; font-weight:600;">No hay flujos asentados hoy.</div>
             {% endif %}
         </div>
 
-        <!-- Bloque Registrar Movimiento de Flujo -->
-        <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:15px; margin-bottom:12px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
+        <!-- PESTAÑA 2: Registrar Movimiento de Flujo -->
+        <div id="tabBalReg" style="display:none; background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
                 <span style="font-size:13.5px; font-weight:800; color:#0f2b5c;">Registrar Movimiento de Flujo</span>
             </div>
 
             <form id="formBalance" method="POST" action="/api/balance/guardar_movimiento" onsubmit="return procesarYEnviarGasto(event)">
-                <!-- Inputs reales conectados a tu JS -->
                 <input type="hidden" name="tipo_mov" id="tipo_mov" value="Salida">
                 <input type="hidden" name="categoria_mov" id="categoria_mov" value="Otros">
 
-                <!-- Selector Táctil: Salida / Entrada -->
                 <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:6px;">Tipo de Flujo</label>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
                     <button type="button" id="btnFlujoSalida" onclick="seleccionarTipoFlujoBal('Salida')"
@@ -1849,7 +1891,6 @@ CONTENIDO_HTML = """
                     </button>
                 </div>
 
-                <!-- Cuadrícula Táctil de Categorías -->
                 <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:6px;">Categoría del Movimiento</label>
                 <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:14px;">
                     <button type="button" class="btn-cat-bal" onclick="seleccionarCatBal(this, 'Gasolina')" style="padding:9px 4px; border-radius:9px; border:1.5px solid #e2e8f0; background:#f8fafc; color:#334155; font-size:11px; font-weight:700; cursor:pointer;">Gasolina</button>
@@ -1861,12 +1902,11 @@ CONTENIDO_HTML = """
                     <button type="button" class="btn-cat-bal active" onclick="seleccionarCatBal(this, 'Otros')" style="grid-column:span 3; padding:8px; border-radius:9px; border:1.5px solid #0f2b5c; background:#eff6ff; color:#0f2b5c; font-size:11px; font-weight:800; cursor:pointer;">Otros</button>
                 </div>
 
-                <!-- Campos Descripción, Monto y Comprobante -->
                 <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:5px;">Descripción / Detalle (Opcional)</label>
                 <input type="text" name="concepto_mov" id="concepto_mov" placeholder="Ej: Compra de repuestos de moto"
                        style="width:100%; padding:11px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:14px; font-weight:600; color:#0f172a; margin-bottom:12px; box-sizing:border-box;">
 
-                <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:5px;">Monto ($)</label>
+                <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:5px;">Monto ({{ moneda }})</label>
                 <input type="number" step="any" name="monto_mov" id="monto_mov" placeholder="0.00" required
                        style="width:100%; padding:11px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:15px; font-weight:800; color:#0f172a; margin-bottom:12px; box-sizing:border-box;">
 
@@ -1892,58 +1932,47 @@ CONTENIDO_HTML = """
             </form>
         </div>
 
-        <!-- Bloque Historial de Movimientos -->
-        <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
-            <div style="display:flex; align-items:center; gap:8px; padding-bottom:10px; margin-bottom:6px; border-bottom:1.5px solid #f1f5f9;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                <span style="font-size:13.5px; font-weight:800; color:#0f2b5c;">Historial de Movimientos de Hoy</span>
+        <!-- PESTAÑA 3: Cierre de Jornada Diaria -->
+        <div id="tabBalCierre" style="display:none; background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span style="font-size:13.5px; font-weight:800; color:#0f2b5c;">Cierre de Jornada Diaria</span>
             </div>
+            <p style="font-size:11.5px; color:#64748b; line-height:1.4; margin:0 0 12px 0;">
+                Al finalizar el día, ingresa el dinero físico contado para auditar el cuadre y cerrar la jornada.
+            </p>
 
-            {% if gastos_list %}
-                {% for g in gastos_list %}
-                {% set es_entrada = (g.tipo == 'Entrada') %}
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #f1f5f9; gap:8px;">
-                    <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
-                        <div style="width:30px; height:30px; border-radius:8px; background:{{ '#dcfce7' if es_entrada else '#fef2f2' }}; color:{{ '#15803d' if es_entrada else '#dc2626' }}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                            {% if es_entrada %}
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
-                            {% else %}
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
-                            {% endif %}
-                        </div>
-                        <div style="min-width:0;">
-                            <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:{{ '#15803d' if es_entrada else '#dc2626' }}; letter-spacing:0.3px;">{{ g.categoria }}</div>
-                            <div style="font-size:12.5px; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ g.concepto | replace('🔸', '') | trim }}</div>
-                        </div>
-                    </div>
-
-                    <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-                        <span style="font-weight:900; font-size:13.5px; color:{{ '#16a34a' if es_entrada else '#ef4444' }};">
-                            {{ '+' if es_entrada else '-' }}{{ moneda }}{{ "%.2f"|format(g.monto) }}
-                        </span>
-
-                        {% if g.comprobante and g.comprobante != "None" and g.comprobante != "" %}
-                            <button type="button" onclick="cargarYVerFoto({{ g.id }})" title="Ver comprobante"
-                                    style="width:28px; height:28px; border-radius:7px; background:#eff6ff; color:#1d4ed8; border:1px solid #dbeafe; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0;">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                            </button>
-                        {% endif %}
-
-                        {% if "MICROSEGURO" not in g.concepto and "RECAUDACIÓN DE CUOTAS" not in g.concepto and g.id != 0 %}
-                            <button type="button" onclick="postAccionAvanta('/api/eliminar_gasto/{{ g.id }}', '/menu/balance', '¿Eliminar este registro del balance?')" title="Eliminar"
-                               style="width:28px; height:28px; border-radius:7px; background:#fef2f2; color:#dc2626; border:1px solid #fecaca; display:flex; align-items:center; justify-content:center;">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                            </button>
-                        {% endif %}
-                    </div>
+            {% if balance_estado != 'Abierta' %}
+                <div style="background:#f0fdf4; border:1px solid #bbf7d0; color:#15803d; padding:12px; border-radius:10px; font-size:12px; font-weight:700; text-align:center;">
+                    JORNADA CERRADA CON ÉXITO<br><span style="font-weight:600; font-size:11.5px;">{{ balance_estado }}</span>
                 </div>
-                {% endfor %}
             {% else %}
-                <div style="text-align:center; font-size:12.5px; color:#94a3b8; padding:18px 8px; font-weight:600;">No hay flujos asentados hoy.</div>
+                <form action="/api/balance/cerrar_caja" method="POST" style="display:flex; flex-direction:column; gap:10px;">
+                    <input type="hidden" name="efectivo_sistema" value="{{ efectivo_neto }}">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                            <label style="font-size:11.5px; font-weight:700; color:#334155;">Efectivo Contado ({{ moneda }})</label>
+                            <button type="button" onclick="usarMontoExactoBal({{ '%.2f'|format(efectivo_neto|float) }})"
+                                    style="background:#eff6ff; color:#1d4ed8; border:1px solid #dbeafe; border-radius:7px; padding:3px 8px; font-size:10.5px; font-weight:800; cursor:pointer;">
+                                Usar monto exacto
+                            </button>
+                        </div>
+                        <input type="number" step="any" id="inputEfectivoRealBal" name="efectivo_real" required
+                               placeholder="Ej: {{ '%.2f'|format(efectivo_neto|float) }}"
+                               oninput="actualizarArqueoBal({{ efectivo_neto|float }})"
+                               style="width:100%; padding:12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:16px; font-weight:800; color:#0f172a; box-sizing:border-box;">
+                    </div>
+
+                    <div id="badgeArqueoBal" style="display:none; padding:10px 12px; border-radius:10px; font-size:12px; font-weight:800; text-align:center;"></div>
+
+                    <button type="submit" style="width:100%; padding:13px; background:linear-gradient(135deg, #e11d48, #be123c); color:#ffffff; border:none; border-radius:10px; font-size:14px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(225,29,72,0.22);">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        Cerrar Caja
+                    </button>
+                </form>
             {% endif %}
         </div>
     </div>
-
 
 {% elif vista == 'perfil_cobrador' %}
     <!-- Encabezado de Sección con SVG limpio -->
@@ -4386,6 +4415,67 @@ function iniciarArrastreRuta(e, handle) {
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
 }
+
+function cambiarTabBalance(tab) {
+    const paneles = { movs: 'tabBalMovs', reg: 'tabBalReg', cierre: 'tabBalCierre' };
+    const botones = { movs: 'btnTabBalMovs', reg: 'btnTabBalReg', cierre: 'btnTabBalCierre' };
+    Object.keys(paneles).forEach(k => {
+        const p = document.getElementById(paneles[k]);
+        const b = document.getElementById(botones[k]);
+        if (p) p.style.display = (k === tab) ? 'block' : 'none';
+        if (b) {
+            b.style.background = (k === tab) ? '#ffffff' : 'transparent';
+            b.style.color = (k === tab) ? '#0f2b5c' : '#475569';
+            b.style.fontWeight = (k === tab) ? '800' : '700';
+            b.style.boxShadow = (k === tab) ? '0 1px 3px rgba(15,23,42,0.12)' : 'none';
+        }
+    });
+}
+
+function filtrarHistorialBal(tipo, btn) {
+    document.querySelectorAll('.chip-hist-bal').forEach(c => {
+        c.style.background = '#f1f5f9';
+        c.style.color = '#475569';
+        c.style.fontWeight = '700';
+    });
+    if (btn) {
+        btn.style.background = '#0f2b5c';
+        btn.style.color = '#ffffff';
+        btn.style.fontWeight = '800';
+    }
+    document.querySelectorAll('.item-hist-bal').forEach(el => {
+        const t = el.getAttribute('data-tipo');
+        el.style.display = (tipo === 'Todos' || t === tipo) ? 'flex' : 'none';
+    });
+}
+
+function actualizarArqueoBal(esperado) {
+    const inp = document.getElementById('inputEfectivoRealBal');
+    const badge = document.getElementById('badgeArqueoBal');
+    if (!inp || !badge) return;
+    if (inp.value === '') { badge.style.display = 'none'; return; }
+    const real = parseFloat(inp.value) || 0;
+    const diff = +(real - esperado).toFixed(2);
+    badge.style.display = 'block';
+    if (Math.abs(diff) < 0.01) {
+        badge.style.background = '#dcfce7'; badge.style.color = '#15803d'; badge.style.border = '1px solid #bbf7d0';
+        badge.innerText = 'Cuadre exacto ✓';
+    } else if (diff < 0) {
+        badge.style.background = '#fef2f2'; badge.style.color = '#dc2626'; badge.style.border = '1px solid #fecaca';
+        badge.innerText = 'Faltante: -' + MONEDA_AVANTA + Math.abs(diff).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    } else {
+        badge.style.background = '#eff6ff'; badge.style.color = '#1d4ed8'; badge.style.border = '1px solid #bfdbfe';
+        badge.innerText = 'Sobrante: +' + MONEDA_AVANTA + diff.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+}
+
+function usarMontoExactoBal(val) {
+    const inp = document.getElementById('inputEfectivoRealBal');
+    if (!inp) return;
+    inp.value = Number(val).toFixed(2);
+    actualizarArqueoBal(Number(val));
+}
+
         function seleccionarTipoFlujoBal(tipo) {
             document.getElementById('tipo_mov').value = tipo;
             const bSal = document.getElementById('btnFlujoSalida');
