@@ -2207,15 +2207,15 @@ HTML_TEMPLATE = """
             </div>
         </div>
 
-        <ul class="drawer-menu" style="list-style: none; padding: 12px 12px 20px 12px; margin: 0; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; flex: 1;">
+        <ul class="drawer-menu" style="list-style: none; padding: 12px 12px 20px 12px; margin: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1;">
             <!-- SECCIÓN 1: OPERACIÓN DIARIA -->
             <li style="font-size: 10px; font-weight: 800; color: #64748b; letter-spacing: 0.8px; text-transform: uppercase; padding: 4px 6px 2px 6px; text-align: left;">Operación Diaria</li>
 
-            <!-- INICIO / TABLERO -->
+            <!-- INICIO / COBRANZA -->
             <li style="margin: 0;">
                 <a href="javascript:void(0)" onclick="navegarRuta('/')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                     <div style="display: flex; align-items: center; gap: 11px;">
-                        <div style="width: 30px; height: 30px; border-radius: 8px; background: #eff6ff; color: #0f2b5c; display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 30px; height: 30px; border-radius: 9px; background: #eff6ff; color: #0f2b5c; display: flex; align-items: center; justify-content: center;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                         </div>
                         <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Inicio / Cobranza</span>
@@ -2228,23 +2228,23 @@ HTML_TEMPLATE = """
             <li style="margin: 0;">
                 <a href="javascript:void(0)" onclick="navegarRuta('/menu/clientes')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                     <div style="display: flex; align-items: center; gap: 11px;">
-                        <div style="width: 30px; height: 30px; border-radius: 8px; background: #eff6ff; color: #0f2b5c; display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 30px; height: 30px; border-radius: 9px; background: #eff6ff; color: #0f2b5c; display: flex; align-items: center; justify-content: center;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                         </div>
-                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Clientes</span>
+                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Directorio de Clientes</span>
                     </div>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                 </a>
             </li>
 
-            <!-- RUTA -->
+            <!-- SECUENCIA DE RUTA -->
             <li style="margin: 0;">
                 <a href="javascript:void(0)" onclick="navegarRuta('/menu/ruta_orden')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                     <div style="display: flex; align-items: center; gap: 11px;">
-                        <div style="width: 30px; height: 30px; border-radius: 8px; background: #eff6ff; color: #0f2b5c; display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 30px; height: 30px; border-radius: 9px; background: #eff6ff; color: #0f2b5c; display: flex; align-items: center; justify-content: center;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
                         </div>
-                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Ruta</span>
+                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Secuencia de Ruta</span>
                     </div>
                     <span style="background: #eff6ff; color: #1d4ed8; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; border: 1px solid #dbeafe;">Organizar</span>
                 </a>
@@ -2254,10 +2254,10 @@ HTML_TEMPLATE = """
             <li style="margin: 0;">
                 <a href="javascript:void(0)" onclick="navegarRuta('/menu/balance')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                     <div style="display: flex; align-items: center; gap: 11px;">
-                        <div style="width: 30px; height: 30px; border-radius: 8px; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 30px; height: 30px; border-radius: 9px; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                         </div>
-                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Balance</span>
+                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Balance Contable</span>
                     </div>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                 </a>
@@ -2270,62 +2270,62 @@ HTML_TEMPLATE = """
             <li style="margin: 0;">
                 <a href="javascript:void(0)" onclick="navegarRuta('/menu/perfil')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                     <div style="display: flex; align-items: center; gap: 11px;">
-                        <div style="width: 30px; height: 30px; border-radius: 8px; background: #f1f5f9; color: #334155; display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 30px; height: 30px; border-radius: 9px; background: #f1f5f9; color: #334155; display: flex; align-items: center; justify-content: center;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                         </div>
-                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Mi Perfil</span>
+                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Perfil del Cobrador</span>
                     </div>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                 </a>
             </li>
 
-            <!-- AGREGAR A LISTA -->
+            <!-- ENRUTAMIENTO ANTICIPADO -->
             <li style="margin: 0;">
                 <a href="javascript:void(0)" onclick="navegarRuta('/menu/agregar_lista')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                     <div style="display: flex; align-items: center; gap: 11px;">
-                        <div style="width: 30px; height: 30px; border-radius: 8px; background: #f1f5f9; color: #334155; display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 30px; height: 30px; border-radius: 9px; background: #f1f5f9; color: #334155; display: flex; align-items: center; justify-content: center;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
                         </div>
-                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Agregar a lista</span>
+                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Enrutamiento Anticipado</span>
                     </div>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                 </a>
             </li>
 
-            <!-- SALVAR DATOS -->
+            <!-- RESPALDO EN LA NUBE -->
             <li style="margin: 0;">
                 <a href="javascript:void(0)" onclick="navegarRuta('/menu/salvar_datos')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                     <div style="display: flex; align-items: center; gap: 11px;">
-                        <div style="width: 30px; height: 30px; border-radius: 8px; background: #f1f5f9; color: #334155; display: flex; align-items: center; justify-content: center;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        <div style="width: 30px; height: 30px; border-radius: 9px; background: #f1f5f9; color: #334155; display: flex; align-items: center; justify-content: center;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="m4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></svg>
                         </div>
-                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Salvar datos</span>
+                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Respaldo en la Nube</span>
                     </div>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                 </a>
             </li>
 
-            <!-- OPCIONES BLUETOOTH -->
+            <!-- IMPRESORA BLUETOOTH -->
             <li style="margin: 0;">
                 <a href="javascript:void(0)" onclick="navegarRuta('/menu/bluetooth')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                     <div style="display: flex; align-items: center; gap: 11px;">
-                        <div style="width: 30px; height: 30px; border-radius: 8px; background: #f0fdfa; color: #0d9488; display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 30px; height: 30px; border-radius: 9px; background: #f0fdfa; color: #0d9488; display: flex; align-items: center; justify-content: center;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                         </div>
-                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Opciones Bluetooth</span>
+                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Impresora Térmica</span>
                     </div>
                     <span style="background: #ccfbf1; color: #0f766e; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px;">58mm</span>
                 </a>
             </li>
 
-            <!-- CONFIGURACION -->
+            <!-- CONFIGURACIÓN -->
             <li style="margin: 0;">
                 <a href="javascript:void(0)" onclick="navegarRuta('/menu/configuracion')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                     <div style="display: flex; align-items: center; gap: 11px;">
-                        <div style="width: 30px; height: 30px; border-radius: 8px; background: #f1f5f9; color: #334155; display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 30px; height: 30px; border-radius: 9px; background: #f1f5f9; color: #334155; display: flex; align-items: center; justify-content: center;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                         </div>
-                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Configuracion</span>
+                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Configuración</span>
                     </div>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                 </a>
@@ -2333,7 +2333,7 @@ HTML_TEMPLATE = """
 
             <!-- BOTÓN CERRAR SESIÓN -->
             <li style="margin: 12px 0 0 0; padding-top: 10px; border-top: 1px solid #e2e8f0;">
-                <a href="/logout" style="display: flex; align-items: center; justify-content: center; gap: 9px; padding: 13px; background: linear-gradient(135deg, #e11d48, #be123c); color: #ffffff; text-decoration: none; border-radius: 12px; font-weight: 800; font-size: 14px; box-shadow: 0 4px 12px rgba(225, 29, 72, 0.25);">
+                <a href="/logout" style="display: flex; align-items: center; justify-content: center; gap: 9px; padding: 12px; background: linear-gradient(135deg, #e11d48, #be123c); color: #ffffff; text-decoration: none; border-radius: 12px; font-weight: 800; font-size: 13.5px; box-shadow: 0 4px 12px rgba(225, 29, 72, 0.22);">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                         <polyline points="16 17 21 12 16 7"/>
