@@ -1987,79 +1987,80 @@ CONTENIDO_HTML = """
     </div>
 
 {% elif vista == 'perfil_cobrador' %}
-    <!-- Encabezado de Sección con SVG limpio -->
-    <div class="section-header-title" style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span>PERFIL DEL COBRADOR</span>
-    </div>
+    <div style="padding:6px 4px 28px 4px;">
+        <!-- Credencial Corporativa Superior -->
+        <div style="background:linear-gradient(145deg, #0a1f44 0%, #0f2b5c 60%, #1e3a8a 100%); border-radius:16px; padding:18px 16px 14px 16px; color:#ffffff; margin-bottom:12px; box-shadow:0 8px 20px rgba(15,43,92,0.22); position:relative; overflow:hidden; text-align:left;">
+            <div style="position:absolute; right:-22px; top:-22px; width:105px; height:105px; border-radius:50%; background:rgba(255,255,255,0.06);"></div>
 
-    <!-- Credencial Corporativa Superior -->
-    <div style="background:linear-gradient(135deg, #0f2b5c 0%, #1e3a8a 100%); border-radius:16px; padding:22px 20px; color:white; margin-bottom:16px; box-shadow:0 8px 20px rgba(15,43,92,0.22); position:relative; overflow:hidden;">
-        <!-- Detalle decorativo sutil -->
-        <div style="position:absolute; right:-20px; top:-20px; width:110px; height:110px; border-radius:50%; background:rgba(255,255,255,0.06);"></div>
-        
-        <div style="display:flex; align-items:center; gap:16px; position:relative; z-index:1;">
-            <div style="width:62px; height:62px; border-radius:50%; background:linear-gradient(135deg, #38bdf8, #0284c7); border:3px solid rgba(255,255,255,0.25); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; color:white; flex-shrink:0; box-shadow:0 4px 10px rgba(0,0,0,0.2);">
-                {{ ((nombre.split()[0][0] + nombre.split()[1][0]) if (nombre and nombre.split()|length >= 2) else (nombre[:2] if nombre else 'AV'))|upper }}
-            </div>
-            <div style="text-align:left; flex:1;">
-                <div style="display:inline-flex; align-items:center; gap:5px; background:rgba(16,185,129,0.2); border:1px solid rgba(16,185,129,0.4); color:#6ee7b7; padding:3px 9px; border-radius:20px; font-size:10px; font-weight:800; letter-spacing:0.4px; margin-bottom:6px;">
-                    <span style="width:6px; height:6px; border-radius:50%; background:#10b981;"></span> RUTA ACTIVA
+            <div style="display:flex; align-items:center; gap:14px; position:relative; z-index:1;">
+                <div translate="no" class="notranslate" style="width:56px; height:56px; border-radius:15px; background:linear-gradient(135deg, #38bdf8, #0284c7); border:2.5px solid rgba(255,255,255,0.28); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900; color:#ffffff; flex-shrink:0;">
+                    {{ ((nombre.split()[0][0] + nombre.split()[1][0]) if (nombre and nombre.split()|length >= 2) else (nombre[:2] if nombre else 'AV'))|upper }}
                 </div>
-                <h3 style="margin:0; font-size:18px; font-weight:800; color:#ffffff; letter-spacing:-0.3px;">{{ nombre if nombre else 'Cobrador Asignado' }}</h3>
-                <p style="margin:2px 0 0 0; font-size:12px; color:#cbd5e1; font-weight:500;">Agente Oficial • Avanta Pagos</p>
+                <div style="min-width:0; flex:1;">
+                    <div style="display:inline-flex; align-items:center; gap:5px; background:rgba(16,185,129,0.2); border:1px solid rgba(52,211,153,0.4); color:#6ee7b7; padding:2px 8px; border-radius:99px; font-size:10px; font-weight:800; letter-spacing:0.4px; margin-bottom:4px;">
+                        <span style="width:6px; height:6px; border-radius:50%; background:#10b981;"></span> RUTA ACTIVA
+                    </div>
+                    <h3 style="margin:0; font-size:17px; font-weight:900; color:#ffffff; letter-spacing:-0.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ nombre if nombre else 'Cobrador Asignado' }}</h3>
+                    <p style="margin:2px 0 0 0; font-size:11.5px; color:#cbd5e1; font-weight:600;">Agente Oficial • Avanta Pagos</p>
+                </div>
+            </div>
+
+            <!-- Franja inferior de credenciales (solo lectura) -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.14); position:relative; z-index:1;">
+                <div>
+                    <div style="font-size:9.5px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Usuario de Acceso</div>
+                    <div style="font-size:12.5px; font-weight:800; color:#ffffff; margin-top:2px;">{{ usuario_actual }}</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:9.5px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Moneda Operativa</div>
+                    <div style="font-size:12.5px; font-weight:800; color:#93c5fd; margin-top:2px;">{{ moneda_codigo }} ({{ moneda }})</div>
+                </div>
             </div>
         </div>
-    </div>
 
-    <!-- Tarjeta de Información Personal y Contacto -->
-    <div class="card" style="padding:20px; text-align:left; background:white; border-radius:16px; box-shadow:0 2px 10px rgba(0,0,0,0.04); border:1px solid #e2e8f0; margin-bottom:24px;">
-        <h4 style="margin:0 0 14px 0; font-size:13px; font-weight:800; color:#0f172a; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #f1f5f9; padding-bottom:10px;">
-            Información Personal y de Contacto
-        </h4>
-
-        <form id="formPerfil" onsubmit="actualizarPerfilCompleto(event)">
-            <!-- Campo oculto para mantener compatibilidad sin mostrar credenciales -->
-            <input type="hidden" id="perfilUsuario" value="{{ usuario_actual }}">
-            <input type="hidden" id="perfilClave" value="">
-
-            <div style="margin-bottom:14px;">
-                <label style="font-size:11px; font-weight:700; color:#64748b; display:flex; align-items:center; gap:6px; margin-bottom:6px; text-transform:uppercase;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                    Nombre Completo
-                </label>
-                <input type="text" id="perfilNombre" value="{{ nombre }}" style="width:100%; padding:12px 14px; border:1px solid #cbd5e1; border-radius:10px; font-size:14px; color:#0f172a; box-sizing:border-box;">
+        <!-- Tarjeta de Información Personal y Contacto -->
+        <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:16px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
+            <div style="display:flex; align-items:center; gap:8px; padding-bottom:10px; margin-bottom:13px; border-bottom:1.5px solid #f1f5f9;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span style="font-size:13px; font-weight:800; color:#0f2b5c; text-transform:uppercase; letter-spacing:0.3px;">Información Personal y de Contacto</span>
             </div>
 
-            <div style="margin-bottom:14px;">
-                <label style="font-size:11px; font-weight:700; color:#64748b; display:flex; align-items:center; gap:6px; margin-bottom:6px; text-transform:uppercase;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="7" y1="8" x2="17" y2="8"></line><line x1="7" y1="12" x2="13" y2="12"></line></svg>
-                    Cédula de Identidad
-                </label>
-                <input type="text" id="perfilCedula" value="{{ cedula }}" style="width:100%; padding:12px 14px; border:1px solid #cbd5e1; border-radius:10px; font-size:14px; color:#0f172a; box-sizing:border-box;">
-            </div>
+            <form id="formPerfil" onsubmit="actualizarPerfilCompleto(event)">
+                <input type="hidden" id="perfilUsuario" value="{{ usuario_actual }}">
+                <input type="hidden" id="perfilClave" value="">
 
-            <div style="margin-bottom:14px;">
-                <label style="font-size:11px; font-weight:700; color:#64748b; display:flex; align-items:center; gap:6px; margin-bottom:6px; text-transform:uppercase;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-                    Número de Celular
-                </label>
-                <input type="text" id="perfilCelular" value="{{ celular }}" style="width:100%; padding:12px 14px; border:1px solid #cbd5e1; border-radius:10px; font-size:14px; color:#0f172a; box-sizing:border-box;">
-            </div>
+                <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:4px;">Nombre Completo</label>
+                <input type="text" id="perfilNombre" value="{{ nombre }}" required placeholder="Ej: Osmar Ramírez"
+                       style="width:100%; padding:11px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:14px; font-weight:700; color:#0f172a; margin-bottom:11px; box-sizing:border-box;">
 
-            <div style="margin-bottom:20px;">
-                <label style="font-size:11px; font-weight:700; color:#64748b; display:flex; align-items:center; gap:6px; margin-bottom:6px; text-transform:uppercase;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                    Correo Electrónico
-                </label>
-                <input type="email" id="perfilCorreo" value="{{ correo }}" style="width:100%; padding:12px 14px; border:1px solid #cbd5e1; border-radius:10px; font-size:14px; color:#0f172a; box-sizing:border-box;">
-            </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:11px;">
+                    <div>
+                        <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:4px;">Cédula / ID</label>
+                        <input type="text" id="perfilCedula" value="{{ cedula }}" placeholder="Identificación"
+                               style="width:100%; padding:11px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13.5px; font-weight:700; color:#0f172a; box-sizing:border-box;">
+                    </div>
+                    <div>
+                        <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:4px;">Celular / WhatsApp</label>
+                        <input type="text" id="perfilCelular" value="{{ celular }}" placeholder="Teléfono"
+                               style="width:100%; padding:11px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13.5px; font-weight:700; color:#0f172a; box-sizing:border-box;">
+                    </div>
+                </div>
 
-            <button type="submit" style="width:100%; border:none; padding:14px; background:linear-gradient(135deg, #0f2b5c, #1e3a8a); border-radius:12px; font-size:14px; font-weight:800; color:white; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(15,43,92,0.25);">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                <span>Guardar Cambios del Perfil</span>
-            </button>
-        </form>
+                <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:4px;">Correo Electrónico</label>
+                <input type="email" id="perfilCorreo" value="{{ correo }}" placeholder="correo@ejemplo.com"
+                       style="width:100%; padding:11px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13.5px; font-weight:600; color:#0f172a; margin-bottom:14px; box-sizing:border-box;">
+
+                <button type="submit" style="width:100%; padding:13px; background:linear-gradient(135deg, #0f2b5c, #1e3a8a); color:#ffffff; border:none; border-radius:11px; font-size:14px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(15,43,92,0.22);">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    Guardar Cambios del Perfil
+                </button>
+            </form>
+
+            <div style="margin-top:12px; padding:9px 11px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:9px; display:flex; align-items:center; gap:8px; font-size:11px; color:#64748b; font-weight:600; line-height:1.3;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>El usuario y la contraseña solo pueden ser modificados por el administrador.</span>
+            </div>
+        </div>
     </div>
 {% endif %}
 """
@@ -6639,16 +6640,8 @@ def seccion_reordenar_ruta():
 
     total_ruta = len(todos)
     html_orden = f"""
-    <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 4px 10px 4px;">
-        <div style="display:flex; align-items:center; gap:10px;">
-            <div style="width:36px; height:36px; border-radius:10px; background:#0f2b5c; color:#ffffff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
-            </div>
-            <div style="text-align:left;">
-                <div style="font-size:15px; font-weight:800; color:#0f2b5c; line-height:1.15;">SECUENCIA DE RUTA</div>
-                <div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;">{total_ruta} clientes activos en recorrido</div>
-            </div>
-        </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 4px 8px 4px;">
+        <span style="font-size:12px; color:#64748b; font-weight:700;">{total_ruta} clientes activos en recorrido</span>
         <span id="estadoOrdenRuta" style="font-size:11px; font-weight:800; color:#15803d; background:#dcfce7; padding:4px 9px; border-radius:99px; display:none;">Guardado</span>
     </div>
 
@@ -7751,8 +7744,6 @@ def api_guardar_perfil():
         return jsonify({"status": "error"})
         
     perfil_data = request.get_json(silent=True) or request.form
-    nuevo_usuario = perfil_data.get("usuario")
-    nueva_clave = perfil_data.get("clave")
     nom = perfil_data.get("nombre")
     ced = perfil_data.get("cedula")
     cel = perfil_data.get("celular")
@@ -7762,7 +7753,6 @@ def api_guardar_perfil():
     conn = get_db()
     with conn.cursor() as cursor:
         for llave_conf, valor_conf in [
-            ('usuario', nuevo_usuario),
             ('cobrador_nombre', nom),
             ('cobrador_cedula', ced),
             ('cobrador_celular', cel),
@@ -7771,16 +7761,7 @@ def api_guardar_perfil():
             cursor.execute("DELETE FROM configuracion WHERE llave = %s AND ruta_id = %s", (llave_conf, rid))
             cursor.execute("INSERT INTO configuracion (llave, valor, ruta_id) VALUES (%s, %s, %s)", (llave_conf, valor_conf, rid))
 
-        if nueva_clave and nueva_clave.strip() != "":
-            if len(nueva_clave.strip()) < 12:
-                return jsonify({"status": "error", "message": "La nueva contraseña debe tener al menos 12 caracteres."}), 400
-            clave_encriptada = generate_password_hash(nueva_clave.strip())
-            cursor.execute("DELETE FROM configuracion WHERE llave = 'clave' AND ruta_id = %s", (rid,))
-            cursor.execute("INSERT INTO configuracion (llave, valor, ruta_id) VALUES ('clave', %s, %s)", (clave_encriptada, rid))
-            cursor.execute("UPDATE rutas SET clave_cobrador = %s WHERE id = %s AND COALESCE(empresa_id, 1) = %s", (clave_encriptada, rid, int(session.get("empresa_id") or 0)))
     conn.commit()
-    
-    session["usuario"] = nuevo_usuario
     return jsonify({"status": "ok"})
 
 @app.route("/menu/pagos_hoy")
