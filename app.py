@@ -1769,17 +1769,7 @@ CONTENIDO_HTML = """
     </div>
 
 {% elif vista == 'balance' or vista == 'gastos' %}
-    <div style="padding:0 4px 28px 4px;">
-        <!-- Cabecera Corporativa -->
-        <div style="display:flex; align-items:center; gap:10px; padding:4px 0 12px 0;">
-            <div style="width:36px; height:36px; border-radius:10px; background:#0f2b5c; color:#ffffff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-            </div>
-            <div style="text-align:left;">
-                <div style="font-size:15px; font-weight:800; color:#0f2b5c; line-height:1.15;">BALANCE CONTABLE</div>
-                <div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;">Control de efectivo y cierre de jornada</div>
-            </div>
-        </div>
+    <div style="padding:6px 4px 28px 4px;">
 
         <!-- Tarjeta Principal de Efectivo Líquido Neto -->
         <div style="background:linear-gradient(145deg, #0a1f44 0%, #0f2b5c 60%, #1e3a8a 100%); border-radius:16px; padding:18px 16px; color:#ffffff; margin-bottom:10px; box-shadow:0 8px 20px rgba(15,43,92,0.22); text-align:left;">
