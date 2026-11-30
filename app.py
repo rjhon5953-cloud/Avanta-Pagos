@@ -6795,17 +6795,7 @@ def seccion_agregar_lista():
     total_semanales = sum(1 for c in todos_procesados if c.get("frecuencia") == "Semanal")
 
     html_sincro = """
-    <div style="padding:0 4px 28px 4px;">
-        <!-- Cabecera Corporativa -->
-        <div style="display:flex; align-items:center; gap:10px; padding:4px 0 10px 0;">
-            <div style="width:36px; height:36px; border-radius:10px; background:#0f2b5c; color:#ffffff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-            </div>
-            <div style="text-align:left;">
-                <div style="font-size:15px; font-weight:800; color:#0f2b5c; line-height:1.15;">ENRUTAMIENTO ANTICIPADO</div>
-                <div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;">Agregar clientes programados a la ruta de hoy</div>
-            </div>
-        </div>
+    <div style="padding:6px 4px 28px 4px;">
 
         <!-- Nota Informativa -->
         <div style="background:#eff6ff; border:1px solid #dbeafe; border-radius:10px; padding:9px 12px; margin-bottom:12px; display:flex; align-items:center; gap:8px; text-align:left;">
@@ -6823,14 +6813,14 @@ def seccion_agregar_lista():
                    style="width:100%; padding:12px 14px 12px 38px; border-radius:12px; border:1.5px solid #cbd5e1; font-size:13.5px; font-weight:500; color:#0f172a; background:#ffffff; outline:none; box-sizing:border-box;">
         </div>
 
-        <!-- Pestañas de Frecuencia -->
-        <div style="display:flex; gap:6px; margin-bottom:12px;">
+        <!-- Pestañas de Frecuencia (Barra Segmentada) -->
+        <div style="display:flex; gap:5px; background:#e2e8f0; padding:4px; border-radius:12px; margin-bottom:12px;">
             <button type="button" class="tab-enr-avanta active" onclick="cambiarTabEnrAvanta(this, 'Semanal')"
-                    style="flex:1; padding:9px 8px; border-radius:10px; border:1.5px solid #0f2b5c; background:#0f2b5c; color:#ffffff; font-size:12px; font-weight:700; cursor:pointer;">
+                    style="flex:1; padding:9px 8px; border-radius:9px; border:1.5px solid #0f2b5c; background:#0f2b5c; color:#ffffff; font-size:12px; font-weight:800; cursor:pointer; transition:all 0.15s;">
                 Semanales ({{ total_semanales }})
             </button>
             <button type="button" class="tab-enr-avanta" onclick="cambiarTabEnrAvanta(this, 'todos')"
-                    style="flex:1; padding:9px 8px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:12px; font-weight:700; cursor:pointer;">
+                    style="flex:1; padding:9px 8px; border-radius:9px; border:1.5px solid transparent; background:#ffffff; color:#334155; font-size:12px; font-weight:800; cursor:pointer; transition:all 0.15s;">
                 Todos Activos ({{ todos|length }})
             </button>
         </div>
@@ -6842,23 +6832,34 @@ def seccion_agregar_lista():
             {% for c in todos %}
             {% set freq_c = c.frecuencia or 'Diaria' %}
             {% set ya_enrutado = (c.enrutado_forzado == 1 or freq_c == 'Diaria') %}
+            {% set partes_nom = (c.nombre or 'AV').split() %}
+            {% set iniciales_c = (partes_nom[0][0] + partes_nom[1][0]) if partes_nom|length >= 2 else (c.nombre[:2] if c.nombre else 'AV') %}
             <div class="item-enr-avanta"
                  data-filtro="{{ (c.nombre or '')|lower }} {{ (c.referencia or '')|lower }}"
                  data-freq="{{ freq_c }}"
-                 style="background:#ffffff; border-radius:13px; border:1px solid #e2e8f0; padding:11px 12px; display:{{ 'flex' if freq_c == 'Semanal' else 'none' }}; justify-content:space-between; align-items:center; gap:10px; box-shadow:0 2px 5px rgba(15,23,42,0.03);">
+                 style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:11px 12px; display:{{ 'flex' if freq_c == 'Semanal' else 'none' }}; justify-content:space-between; align-items:center; gap:10px; box-shadow:0 2px 6px rgba(15,23,42,0.03);">
 
+                <!-- Avatar de Iniciales -->
+                <div translate="no" class="notranslate"
+                     style="width:38px; height:38px; border-radius:11px; background:{{ '#fef3c7' if freq_c == 'Semanal' else '#eff6ff' }}; border:1px solid {{ '#fde68a' if freq_c == 'Semanal' else '#bfdbfe' }}; color:{{ '#b45309' if freq_c == 'Semanal' else '#0f2b5c' }}; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; flex-shrink:0;">
+                    {{ iniciales_c|upper }}
+                </div>
+
+                <!-- Datos del Cliente -->
                 <div style="min-width:0; flex:1; text-align:left;">
                     <div style="display:flex; align-items:center; gap:6px;">
-                        <span style="font-weight:800; font-size:14px; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ c.nombre }}</span>
-                        <span style="background:{{ '#fef3c7' if freq_c == 'Semanal' else '#dcfce7' }}; color:{{ '#b45309' if freq_c == 'Semanal' else '#15803d' }}; font-size:9.5px; font-weight:800; padding:2px 6px; border-radius:5px; flex-shrink:0;">
+                        <span style="font-weight:800; font-size:13.5px; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ c.nombre }}</span>
+                        <span style="background:{{ '#fef3c7' if freq_c == 'Semanal' else '#dcfce7' }}; color:{{ '#b45309' if freq_c == 'Semanal' else '#15803d' }}; font-size:9.5px; font-weight:800; padding:2px 6px; border-radius:6px; flex-shrink:0;">
                             {{ freq_c }}
                         </span>
                     </div>
-                    <div style="font-size:11.5px; color:#64748b; font-weight:500; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                        {{ c.referencia or 'Sin referencia' }}
+                    <div style="display:flex; align-items:center; gap:4px; font-size:11.5px; color:#64748b; font-weight:600; margin-top:2px;">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ c.referencia or 'Sin referencia' }}</span>
                     </div>
                 </div>
 
+                <!-- Acción / Estado -->
                 <div style="flex-shrink:0;">
                     {% if ya_enrutado %}
                         <span style="display:inline-flex; align-items:center; gap:4px; background:#f0fdf4; border:1px solid #bbf7d0; color:#15803d; font-size:11px; font-weight:800; padding:7px 10px; border-radius:9px;">
