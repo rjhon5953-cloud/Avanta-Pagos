@@ -4259,9 +4259,11 @@ function aplicarFiltrosDashboard() {
             const showPend = document.getElementById('chkPendientes').checked;
             const showPagos = document.getElementById('chkPagos').checked;
             const showNoPagos = document.getElementById('chkNoPagos').checked;
-            const fDiario = document.getElementById('chkDiario').checked;
-            const fSemanal = document.getElementById('chkSemanal').checked;
-            const filterByFreq = fDiario || fSemanal;
+            const fDiario = document.getElementById('chkDiario')?.checked;
+            const fSemanal = document.getElementById('chkSemanal')?.checked;
+            const fQuincenal = document.getElementById('chkQuincenal')?.checked;
+            const fMensual = document.getElementById('chkMensual')?.checked;
+            const hayFiltroFreq = fDiario || fSemanal || fQuincenal || fMensual;
 
             const cards = document.querySelectorAll('.cliente-card-premium');
             let visibles = 0;
@@ -4270,14 +4272,19 @@ function aplicarFiltrosDashboard() {
                 const nombre = (card.getAttribute('data-nombre') || '').toLowerCase();
                 const cedula = (card.getAttribute('data-cedula') || '').toLowerCase();
                 const estado = card.getAttribute('data-estado') || 'pendiente';
-                const freq = card.getAttribute('data-frecuencia') || 'diario';
+                const freq = (card.getAttribute('data-frecuencia') || 'diario').toLowerCase();
+                const hayFiltroFreq = fDiario || fSemanal || fQuincenal || fMensual;
+                const matchFreq = !hayFiltroFreq ||
+                    (freq === 'diario' && fDiario) ||
+                    (freq === 'semanal' && fSemanal) ||
+                    (freq === 'quincenal' && fQuincenal) ||
+                    (freq === 'mensual' && fMensual);
 
                 const matchTexto = nombre.includes(q) || cedula.includes(q);
                 const matchEstado = (estado === 'pendiente' && showPend) || 
                                     (estado === 'pago' && showPagos) || 
                                     (estado === 'no_pago' && showNoPagos);
-                const matchFreq = !filterByFreq || (freq === 'diario' && fDiario) || (freq === 'semanal' && fSemanal);
-
+            
                 if (matchTexto && matchEstado && matchFreq) {
                     card.style.display = '';
                     visibles++;
@@ -5192,7 +5199,7 @@ def dashboard_principal():
                           AND (
                               LOWER(TRIM(c.frecuencia)) = 'diaria'
                               OR (
-                                  LOWER(TRIM(c.frecuencia)) = 'semanal'
+                                  LOWER(TRIM(c.frecuencia)) IN ('semanal', 'quincenal', 'mensual')
                                   AND EXISTS (
                                       SELECT 1 FROM pagos p
                                       WHERE p.cliente_id = c.id
@@ -5303,10 +5310,15 @@ def dashboard_principal():
                         d_cl["pago_ids_hoy"] = ""
                         cnt_pendientes += 1
 
-                    if d_cl.get("frecuencia") == "Diaria":
+                    freq_l = str(d_cl.get("frecuencia") or "Diaria").strip().lower()
+                    if freq_l == "diaria":
                         cnt_diario += 1
-                    else:
+                    elif freq_l == "semanal":
                         cnt_semanal += 1
+                    elif freq_l == "quincenal":
+                        cnt_quincenal += 1
+                    elif freq_l == "mensual":
+                        cnt_mensual += 1
 
                     # CÁLCULO EXACTO DE MORA Y ADELANTO (0 AL DÍA + 1 DÍA INMEDIATO AL MARCAR NO PAGO)
                     hoy_clean = str(hoy_str).strip()[:10]
@@ -5342,7 +5354,7 @@ def dashboard_principal():
         total_colocado_turno = Decimal("0.00")
         lista_creditos_html = ""
         clientes_ruta = []
-        cnt_pendientes = cnt_pagos = cnt_no_pagos = cnt_diario = cnt_semanal = 0
+        cnt_pendientes = cnt_pagos = cnt_no_pagos = cnt_diario = cnt_semanal = cnt_quincenal = cnt_mensual = 0
 
     debido_minimo_dia = sum(Decimal(str(cl["valor_cuota"])) for cl in clientes_ruta if cl.get("estado_hoy") == "pendiente")
     
@@ -5613,55 +5625,92 @@ def dashboard_principal():
     </div>
 
     <!-- Modal Profesional de Filtros -->
-    <div id="modalFiltrosRuta" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
-        <div style="background:#ffffff; width:100%; max-width:340px; border-radius:16px; overflow:hidden; box-shadow:0 15px 35px rgba(0,0,0,0.25); animation:fadeIn 0.15s ease;">
-            <div style="background:#0f2b5c; color:#ffffff; padding:15px 18px; display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:16px; font-weight:800;">Filtros</span>
-                <button type="button" onclick="document.getElementById('modalFiltrosRuta').style.display='none'" style="background:transparent; border:none; color:#ffffff; font-size:20px; font-weight:bold; cursor:pointer; padding:0 4px;">✕</button>
+    <div id="modalFiltrosRuta" onclick="this.style.display='none'"
+         style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.65); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+        <div onclick="event.stopPropagation()"
+             style="background:#ffffff; width:100%; max-width:355px; border-radius:18px; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.28); text-align:left;">
+            <!-- Cabecera Corporativa -->
+            <div style="background:linear-gradient(145deg, #0a1f44 0%, #0f2b5c 60%, #1e3a8a 100%); color:#ffffff; padding:15px 16px; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <div style="font-size:15px; font-weight:900; letter-spacing:-0.2px;">Filtros de Ruta</div>
+                    <div style="font-size:11px; color:#93c5fd; font-weight:600;">Personaliza los clientes visibles hoy</div>
+                </div>
+                <button type="button" onclick="document.getElementById('modalFiltrosRuta').style.display='none'"
+                        style="background:rgba(255,255,255,0.14); border:none; color:#ffffff; width:28px; height:28px; border-radius:8px; font-size:14px; font-weight:800; cursor:pointer;">✕</button>
             </div>
-            
-            <div style="padding:18px; text-align:left;">
-                <div style="font-size:13px; font-weight:800; color:#334155; margin-bottom:12px;">Estado de pago</div>
-                
-                <label style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; cursor:pointer; font-size:14px; color:#1e293b; font-weight:600;">
-                    <span>Pendientes ({cnt_pendientes})</span>
-                    <input type="checkbox" id="chkPendientes" checked onchange="aplicarFiltrosDashboard()" style="width:19px; height:19px; accent-color:#16a34a; cursor:pointer;">
-                </label>
-                
-                <label style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; cursor:pointer; font-size:14px; color:#1e293b; font-weight:600;">
-                    <span>Pagos ({cnt_pagos})</span>
-                    <input type="checkbox" id="chkPagos" onchange="aplicarFiltrosDashboard()" style="width:19px; height:19px; accent-color:#16a34a; cursor:pointer;">
-                </label>
-                
-                <label style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; cursor:pointer; font-size:14px; color:#1e293b; font-weight:600;">
-                    <span>No pagos ({cnt_no_pagos})</span>
-                    <input type="checkbox" id="chkNoPagos" onchange="aplicarFiltrosDashboard()" style="width:19px; height:19px; accent-color:#16a34a; cursor:pointer;">
-                </label>
 
-                <div style="height:1px; background:#e2e8f0; margin:14px 0;"></div>
-                <div style="font-size:13px; font-weight:800; color:#334155; margin-bottom:12px;">Frecuencia de pago</div>
-                
-                <label style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; cursor:pointer; font-size:14px; color:#1e293b; font-weight:600;">
-                    <span>Diario ({cnt_diario})</span>
-                    <input type="checkbox" id="chkDiario" onchange="aplicarFiltrosDashboard()" style="width:19px; height:19px; accent-color:#16a34a; cursor:pointer;">
-                </label>
-                
-                <label style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; cursor:pointer; font-size:14px; color:#1e293b; font-weight:600;">
-                    <span>Semanal ({cnt_semanal})</span>
-                    <input type="checkbox" id="chkSemanal" onchange="aplicarFiltrosDashboard()" style="width:19px; height:19px; accent-color:#16a34a; cursor:pointer;">
-                </label>
+            <div style="padding:15px 16px;">
+                <!-- Estado de pago -->
+                <div style="font-size:10.5px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Estado de pago</div>
+                <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:14px;">
+                    <label style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:11px; cursor:pointer;">
+                        <span style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:#0f172a; font-weight:700;">
+                            <span style="width:8px; height:8px; border-radius:50%; background:#0284c7;"></span>
+                            Pendientes
+                            <span style="font-size:11px; font-weight:800; color:#0369a1; background:#e0f2fe; padding:1px 7px; border-radius:99px;">{cnt_pendientes}</span>
+                        </span>
+                        <input type="checkbox" id="chkPendientes" checked onchange="aplicarFiltrosDashboard()" style="width:19px; height:19px; accent-color:#0f2b5c; cursor:pointer;">
+                    </label>
 
-                <div style="display:flex; justify-content:flex-end; margin-top:16px; padding-top:10px; border-top:1px solid #f1f5f9;">
-                    <button type="button" onclick="document.getElementById('chkPendientes').checked=true; document.getElementById('chkPagos').checked=true; document.getElementById('chkNoPagos').checked=true; document.getElementById('chkDiario').checked=false; document.getElementById('chkSemanal').checked=false; aplicarFiltrosDashboard();" 
-                            style="background:transparent; border:none; color:#0f2b5c; font-weight:800; font-size:14px; cursor:pointer; padding:4px 8px;">
+                    <label style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:11px; cursor:pointer;">
+                        <span style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:#0f172a; font-weight:700;">
+                            <span style="width:8px; height:8px; border-radius:50%; background:#16a34a;"></span>
+                            Pagos
+                            <span style="font-size:11px; font-weight:800; color:#15803d; background:#dcfce7; padding:1px 7px; border-radius:99px;">{cnt_pagos}</span>
+                        </span>
+                        <input type="checkbox" id="chkPagos" onchange="aplicarFiltrosDashboard()" style="width:19px; height:19px; accent-color:#16a34a; cursor:pointer;">
+                    </label>
+
+                    <label style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:11px; cursor:pointer;">
+                        <span style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:#0f172a; font-weight:700;">
+                            <span style="width:8px; height:8px; border-radius:50%; background:#ef4444;"></span>
+                            No pagos
+                            <span style="font-size:11px; font-weight:800; color:#dc2626; background:#fee2e2; padding:1px 7px; border-radius:99px;">{cnt_no_pagos}</span>
+                        </span>
+                        <input type="checkbox" id="chkNoPagos" onchange="aplicarFiltrosDashboard()" style="width:19px; height:19px; accent-color:#ef4444; cursor:pointer;">
+                    </label>
+                </div>
+
+                <!-- Frecuencia de pago -->
+                <div style="font-size:10.5px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Frecuencia de pago</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px;">
+                    <label style="display:flex; justify-content:space-between; align-items:center; padding:10px 11px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:11px; cursor:pointer;">
+                        <span style="font-size:12.5px; color:#0f172a; font-weight:700;">Diario <b style="color:#64748b; font-size:11px;">({cnt_diario})</b></span>
+                        <input type="checkbox" id="chkDiario" onchange="aplicarFiltrosDashboard()" style="width:18px; height:18px; accent-color:#0f2b5c; cursor:pointer;">
+                    </label>
+
+                    <label style="display:flex; justify-content:space-between; align-items:center; padding:10px 11px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:11px; cursor:pointer;">
+                        <span style="font-size:12.5px; color:#0f172a; font-weight:700;">Semanal <b style="color:#64748b; font-size:11px;">({cnt_semanal})</b></span>
+                        <input type="checkbox" id="chkSemanal" onchange="aplicarFiltrosDashboard()" style="width:18px; height:18px; accent-color:#0f2b5c; cursor:pointer;">
+                    </label>
+
+                    <label style="display:flex; justify-content:space-between; align-items:center; padding:10px 11px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:11px; cursor:pointer;">
+                        <span style="font-size:12.5px; color:#0f172a; font-weight:700;">Quincenal <b style="color:#64748b; font-size:11px;">({cnt_quincenal})</b></span>
+                        <input type="checkbox" id="chkQuincenal" onchange="aplicarFiltrosDashboard()" style="width:18px; height:18px; accent-color:#0f2b5c; cursor:pointer;">
+                    </label>
+
+                    <label style="display:flex; justify-content:space-between; align-items:center; padding:10px 11px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:11px; cursor:pointer;">
+                        <span style="font-size:12.5px; color:#0f172a; font-weight:700;">Mensual <b style="color:#64748b; font-size:11px;">({cnt_mensual})</b></span>
+                        <input type="checkbox" id="chkMensual" onchange="aplicarFiltrosDashboard()" style="width:18px; height:18px; accent-color:#0f2b5c; cursor:pointer;">
+                    </label>
+                </div>
+
+                <!-- Acciones -->
+                <div style="display:grid; grid-template-columns:1fr 1.4fr; gap:8px;">
+                    <button type="button" onclick="document.getElementById('chkPendientes').checked=true; document.getElementById('chkPagos').checked=true; document.getElementById('chkNoPagos').checked=true; document.getElementById('chkDiario').checked=false; document.getElementById('chkSemanal').checked=false; document.getElementById('chkQuincenal').checked=false; document.getElementById('chkMensual').checked=false; aplicarFiltrosDashboard(); document.getElementById('modalFiltrosRuta').style.display='none';"
+                            style="padding:11px; background:#f1f5f9; border:1px solid #cbd5e1; color:#334155; border-radius:11px; font-weight:800; font-size:13px; cursor:pointer;">
                         Ver todo
+                    </button>
+                    <button type="button" onclick="document.getElementById('modalFiltrosRuta').style.display='none'"
+                            style="padding:11px; background:linear-gradient(135deg, #0f2b5c, #1e3a8a); color:#ffffff; border:none; border-radius:11px; font-weight:800; font-size:13px; cursor:pointer; box-shadow:0 4px 10px rgba(15,43,92,0.22);">
+                        Aplicar Filtros
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-        <!-- BARRA EJECUTIVA DE AVANCE DE RUTA -->
+    <!-- BARRA EJECUTIVA DE AVANCE DE RUTA -->
     <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:13px; padding:11px 13px; margin-bottom:12px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
             <span style="font-size:11px; font-weight:800; color:#0f2b5c; text-transform:uppercase; letter-spacing:0.4px;">Avance de Ruta Hoy</span>
@@ -5722,8 +5771,10 @@ def dashboard_principal():
         c_saldo_restante = f"{float(saldo_restante):.2f}"
         c_cuotas_pagadas = str(cuotas_pagadas)
 
-        inicial_frecuencia = 'D' if c['frecuencia'] == 'Diaria' else 'S'
-        
+        freq_c_low = str(c.get("frecuencia") or "Diaria").strip().lower()
+        inicial_frecuencia = {"diaria": "D", "semanal": "S", "quincenal": "Q", "mensual": "M"}.get(freq_c_low, "D")
+        freq_slug = {"diaria": "diario", "semanal": "semanal", "quincenal": "quincenal", "mensual": "mensual"}.get(freq_c_low, "diario")
+
         # 🎨 CONFIGURACIÓN DE LOS CÍRCULOS DE FRECUENCIA EN VIVO SEGÚN EL ESTADO CONTABLE
         if saldo_restante <= 0:
             html_indicador_mora = '<div class="circulo-frecuencia" style="border-color:#10b981 !important; color:#10b981 !important; background:#ecfdf5 !important; font-weight:800;">P</div>'
@@ -5762,7 +5813,6 @@ def dashboard_principal():
         estado_hoy = c.get("estado_hoy", "pendiente")
         monto_pag_hoy = c.get("monto_pagado_hoy", Decimal("0.00"))
         pago_ids_hoy = c.get("pago_ids_hoy", "")
-        freq_slug = "diario" if c.get("frecuencia") == "Diaria" else "semanal"
 
         if estado_hoy == "pago":
             borde_izq_card = "border-left: 6px solid #16a34a !important;"
