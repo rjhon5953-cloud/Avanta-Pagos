@@ -689,6 +689,8 @@ LOGIN_HTML = """
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Avanta Pagos - Acceso</title>
     <style>
+        @keyframes avantaSpin { to { transform: rotate(360deg); } }
+        .avanta-spinner { width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,0.35); border-top-color: #ffffff; border-radius: 50%; display: inline-block; animation: avantaSpin 0.7s linear infinite; flex-shrink: 0; }
         * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
         body { background: linear-gradient(135deg, #0b1329 0%, #1c2541 100%); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
         .login-card { background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); padding: 28px 24px; border-radius: 22px; width: 100%; max-width: 390px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45); text-align: center; }
@@ -760,7 +762,7 @@ LOGIN_HTML = """
         {% if error %}<div class="error-msg">⚠️ {{ error }}</div>{% endif %}
 
         {% if caja_abierta_bool %}
-            <form action="/login" method="POST" onsubmit="setTimeout(() => { const b = document.getElementById('btnLoginSubmit'); if(b){ b.disabled = true; b.innerText = '⏳ Autenticando...'; } }, 10);">
+            <form action="/login" method="POST" onsubmit="setTimeout(() => { const b = document.getElementById('btnLoginSubmit'); if(b){ b.disabled = true; b.innerHTML = '<span class=&quot;avanta-spinner&quot; style=&quot;vertical-align:middle; margin-right:7px;&quot;></span>Autenticando...'; } }, 10);">
                 <div class="input-group">
                     <label>Usuario Comercial</label>
                     <input type="text" name="usuario" value="{{ usuario_default }}" required placeholder="Ingresa tu usuario">
@@ -2075,6 +2077,8 @@ HTML_TEMPLATE = """
         <title>AVANTA PAGOS v1.3</title>
     <!-- 🌐 FIJADO: Enlaces CDN oficiales para renderizar la tipografía y los iconos vectoriales de la captura -->
     <style>
+        @keyframes avantaSpin { to { transform: rotate(360deg); } }
+        .avanta-spinner { width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,0.35); border-top-color: #ffffff; border-radius: 50%; display: inline-block; animation: avantaSpin 0.7s linear infinite; flex-shrink: 0; }
         * { box-sizing: border-box; font-family: 'Inter', sans-serif; margin: 0; padding: 0; }
         body { background: #f8fafc; color: #0f172a; padding-bottom: 60px; }
         .navbar { background: #0f2b5c; color: white; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 200; }
@@ -3608,7 +3612,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 setTimeout(() => {
                     botonSubmit.disabled = true;
                     if (botonSubmit.tagName === "BUTTON") {
-                        botonSubmit.innerHTML = "⌛ Procesando solicitud...";
+                        botonSubmit.innerHTML = '<span class="avanta-spinner" style="vertical-align:middle; margin-right:7px;"></span>Procesando solicitud...';
                     } else {
                         botonSubmit.value = "Procesando...";
                     }
