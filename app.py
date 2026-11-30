@@ -2318,14 +2318,14 @@ HTML_TEMPLATE = """
                 </a>
             </li>
 
-            <!-- ACCIONES MAESTRO -->
+            <!-- CONFIGURACION -->
             <li style="margin: 0;">
                 <a href="javascript:void(0)" onclick="navegarRuta('/menu/configuracion')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                     <div style="display: flex; align-items: center; gap: 11px;">
                         <div style="width: 30px; height: 30px; border-radius: 8px; background: #f1f5f9; color: #334155; display: flex; align-items: center; justify-content: center;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                         </div>
-                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Acciones Maestro</span>
+                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Configuracion</span>
                     </div>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                 </a>
@@ -2794,7 +2794,7 @@ function actualizarCabeceraAvanta(url) {
         '/menu/agregar_lista': { titulo: 'ENRUTAMIENTO ANTICIPADO', volver: '/' },
         '/menu/salvar_datos': { titulo: 'RESPALDO EN LA NUBE', volver: '/' },
         '/menu/bluetooth': { titulo: 'IMPRESORA TÉRMICA', volver: '/' },
-        '/menu/configuracion': { titulo: 'ACCIONES MAESTRO', volver: '/' },
+        '/menu/configuracion': { titulo: 'CONFIGURACIÓN', volver: '/' },
         '/nuevo': { titulo: 'NUEVO CRÉDITO', volver: '/' }
     };
 
@@ -5127,32 +5127,48 @@ def dashboard_principal():
                             v_cuota_c = val_p
 
                 nombre_safe = nombre_cli_c.replace("'", "\\'")
+                es_renov = "renov" in conc_c.lower()
+                badge_tipo_txt = "RENOVACIÓN" if es_renov else "NUEVO"
+                badge_tipo_bg = "#fef3c7" if es_renov else "#dbeafe"
+                badge_tipo_col = "#b45309" if es_renov else "#1d4ed8"
 
                 lista_creditos_html += f"""
-                <div style="display:flex; flex-direction:column; gap:10px; padding:12px; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <div style="text-align:left;">
-                            <div style="font-size:13.5px; font-weight:800; color:#0f172a;">{nombre_cli_c}</div>
-                            <div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;">{cuotas_c} cuotas ({freq_c}) • Cuota: {mon}{v_cuota_c:.2f}</div>
+                <div style="display:flex; flex-direction:column; gap:9px; padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:13px;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                        <div style="text-align:left; min-width:0; flex:1;">
+                            <div style="font-size:13.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{nombre_cli_c}</div>
+                            <div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;">{cuotas_c} cuotas ({freq_c}) • Cuota: {mon}{v_cuota_c:,.2f}</div>
                         </div>
-                        <div style="text-align:right;">
-                            <div style="font-size:14.5px; font-weight:900; color:#0f2b5c;">{mon}{monto_c:.2f}</div>
-                            <span style="display:inline-block; margin-top:3px; font-size:10px; font-weight:800; color:#1d4ed8; background:#dbeafe; padding:2px 7px; border-radius:6px;">HOY</span>
+                        <div style="text-align:right; flex-shrink:0;">
+                            <div style="font-size:14.5px; font-weight:900; color:#0f2b5c;">{mon}{monto_c:,.2f}</div>
+                            <span style="display:inline-block; margin-top:3px; font-size:9.5px; font-weight:800; color:{badge_tipo_col}; background:{badge_tipo_bg}; padding:2px 7px; border-radius:6px; letter-spacing:0.3px;">{badge_tipo_txt}</span>
                         </div>
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; border-top:1px solid #e2e8f0; padding-top:8px;">
-                        <button type="button" onclick="abrirEditorCreditoHoy({cli_id_c}, {mov_id_c}, '{nombre_safe}', {float(monto_c):.2f}, {interes_c}, {cuotas_c}, '{freq_c}')" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px; background:#ffffff; color:#0f2b5c; font-size:11.5px; font-weight:700; cursor:pointer;">
-                            ✏️ Editar Crédito
+                        <button type="button" onclick="abrirEditorCreditoHoy({cli_id_c}, {mov_id_c}, '{nombre_safe}', {float(monto_c):.2f}, {interes_c}, {cuotas_c}, '{freq_c}')"
+                                style="padding:8px; border:1px solid #cbd5e1; border-radius:9px; background:#ffffff; color:#0f2b5c; font-size:11.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            Editar
                         </button>
-                        <button type="button" onclick="document.getElementById('modalCreditosHoy').style.display='none'; abrirGestorPago({cli_id_c}, '{nombre_safe}', {v_cuota_c:.2f}, {v_cuota_c * cuotas_c:.2f}, 0);" style="padding:8px; border:none; border-radius:8px; background:#16a34a; color:#ffffff; font-size:11.5px; font-weight:700; cursor:pointer;">
-                            💵 Registrar Abono
+                        <button type="button" onclick="document.getElementById('modalCreditosHoy').style.display='none'; abrirGestorPago({cli_id_c}, '{nombre_safe}', {v_cuota_c:.2f}, {v_cuota_c * cuotas_c:.2f}, 0);"
+                                style="padding:8px; border:none; border-radius:9px; background:linear-gradient(135deg, #16a34a, #15803d); color:#ffffff; font-size:11.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            Abonar
                         </button>
                     </div>
                 </div>
                 """
 
             if not lista_creditos_html:
-                lista_creditos_html = '<div style="padding:20px 10px; text-align:center; color:#64748b; font-size:13px; font-weight:600;">Aún no se han entregado créditos en este turno.</div>'
+                lista_creditos_html = """
+                <div style="padding:22px 12px; text-align:center;">
+                    <div style="width:46px; height:46px; border-radius:14px; background:#eff6ff; color:#1d4ed8; display:flex; align-items:center; justify-content:center; margin:0 auto 10px auto;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    </div>
+                    <div style="font-size:13.5px; font-weight:800; color:#0f172a;">Sin colocaciones hoy</div>
+                    <div style="font-size:11.5px; color:#64748b; font-weight:600; margin-top:3px;">Aún no se han entregado créditos en este turno.</div>
+                </div>
+                """
 
             capital_prestado_hoy = total_colocado_turno
 
@@ -5369,14 +5385,9 @@ def dashboard_principal():
              style="background:#ffffff; border:1px solid #e2e8f0; border-left:3.5px solid #0f2b5c; border-radius:13px; padding:11px 12px; box-shadow:0 2px 8px rgba(15,23,42,0.04); cursor:pointer;">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
                 <span style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.4px;">Créditos Hoy</span>
-                <span style="width:22px; height:22px; border-radius:7px; background:#e0e7ff; color:#0f2b5c; display:flex; align-items:center; justify-content:center;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                </span>
+                <span style="font-size:10px; font-weight:800; color:#1d4ed8; background:#eff6ff; padding:2px 7px; border-radius:99px;">{creditos_hoy} ›</span>
             </div>
-            <div style="display:flex; align-items:baseline; justify-content:space-between;">
-                <div style="font-size:18px; font-weight:900; color:#0f2b5c; letter-spacing:-0.3px;">{creditos_hoy} <span style="font-size:12px; font-weight:700; color:#64748b;">Créd.</span></div>
-                <span style="font-size:10.5px; font-weight:800; color:#1d4ed8;">Ver ›</span>
-            </div>
+            <div style="font-size:18px; font-weight:900; color:#0f2b5c; letter-spacing:-0.3px;">{mon}{total_colocado_turno:,.2f}</div>
         </div>
 
         <!-- 3. MÍNIMO DE RUTA (RECAUDO ESPERADO) -->
@@ -5427,30 +5438,52 @@ def dashboard_principal():
 
     <!-- Modal Ejecutivo de Créditos Realizados Hoy -->
     <div id="modalCreditosHoy" onclick="this.style.display='none'"
-         style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+         style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.65); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
         <div onclick="event.stopPropagation()"
-             style="background:#ffffff; width:100%; max-width:360px; border-radius:18px; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.28);">
-            <div style="background:#0f2b5c; color:#ffffff; padding:15px 18px; display:flex; justify-content:space-between; align-items:center;">
-                <div style="text-align:left;">
-                    <div style="font-size:15.5px; font-weight:900;">Créditos Realizados Hoy</div>
-                    <div style="font-size:11px; color:#cbd5e1; font-weight:600;">Total colocado: {mon}{total_colocado_turno:.2f}</div>
+             style="background:#ffffff; width:100%; max-width:365px; border-radius:18px; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.28);">
+            <!-- Cabecera Corporativa con Resumen -->
+            <div style="background:linear-gradient(145deg, #0a1f44 0%, #0f2b5c 60%, #1e3a8a 100%); color:#ffffff; padding:15px 16px 13px 16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:11px;">
+                    <div style="text-align:left;">
+                        <div style="font-size:15px; font-weight:900; letter-spacing:-0.2px;">Créditos Realizados Hoy</div>
+                        <div style="font-size:11px; color:#93c5fd; font-weight:600;">Control de colocación en turno</div>
+                    </div>
+                    <button type="button" onclick="document.getElementById('modalCreditosHoy').style.display='none'"
+                            style="background:rgba(255,255,255,0.14); border:none; color:#ffffff; width:28px; height:28px; border-radius:8px; font-size:14px; font-weight:800; cursor:pointer;">✕</button>
                 </div>
-                <button type="button" onclick="document.getElementById('modalCreditosHoy').style.display='none'"
-                        style="background:rgba(255,255,255,0.15); border:none; color:#ffffff; width:28px; height:28px; border-radius:8px; font-size:16px; font-weight:800; cursor:pointer;">✕</button>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.14); text-align:left;">
+                    <div>
+                        <div style="font-size:9.5px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Total Colocado</div>
+                        <div style="font-size:16px; font-weight:900; color:#ffffff; margin-top:2px;">{mon}{total_colocado_turno:,.2f}</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:9.5px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Operaciones</div>
+                        <div style="font-size:16px; font-weight:900; color:#4ade80; margin-top:2px;">{creditos_hoy} créd.</div>
+                    </div>
+                </div>
             </div>
-            <div style="padding:15px; max-height:60vh; overflow-y:auto;">
+
+            <!-- Lista de Créditos -->
+            <div style="padding:14px; max-height:55vh; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">
                 {lista_creditos_html}
             </div>
-            <div style="padding:0 15px 15px 15px;">
+
+            <!-- Acciones del Modal -->
+            <div style="padding:0 14px 14px 14px; display:grid; grid-template-columns:1fr 1.4fr; gap:8px;">
                 <button type="button" onclick="document.getElementById('modalCreditosHoy').style.display='none'"
-                        style="width:100%; padding:12px; background:#0f2b5c; color:#ffffff; border:none; border-radius:11px; font-weight:800; font-size:13.5px; cursor:pointer;">
+                        style="padding:11px; background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; border-radius:11px; font-weight:800; font-size:13px; cursor:pointer;">
                     Cerrar
+                </button>
+                <button type="button" onclick="document.getElementById('modalCreditosHoy').style.display='none'; navegarRuta('/nuevo');"
+                        style="padding:11px; background:linear-gradient(135deg, #16a34a, #15803d); color:#ffffff; border:none; border-radius:11px; font-weight:800; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px; box-shadow:0 4px 10px rgba(22,163,74,0.22);">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Nuevo Crédito
                 </button>
             </div>
         </div>
     </div>
 
-        <!-- Modal Editor de Crédito Realizado Hoy -->
+    <!-- Modal Editor de Crédito Realizado Hoy -->
     <div id="modalEditarCreditoHoy" onclick="this.style.display='none'"
          style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.72); z-index:10000; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
         <div onclick="event.stopPropagation()"
