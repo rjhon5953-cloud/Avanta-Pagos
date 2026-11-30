@@ -692,74 +692,78 @@ LOGIN_HTML = """
         @keyframes avantaSpin { to { transform: rotate(360deg); } }
         .avanta-spinner { width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,0.35); border-top-color: #ffffff; border-radius: 50%; display: inline-block; animation: avantaSpin 0.7s linear infinite; flex-shrink: 0; }
         * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-        body { background: linear-gradient(135deg, #0b1329 0%, #1c2541 100%); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
-        .login-card { background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); padding: 28px 24px; border-radius: 22px; width: 100%; max-width: 390px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45); text-align: center; }
-        .logo-container { margin-bottom: 16px; }
-        .logo-icon { font-size: 28px; background: linear-gradient(135deg, #38bdf8, #0369a1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 900; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-        .logo-subtitle { font-size: 11px; color: #94a3b8; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
-        h2 { color: white; font-size: 18px; font-weight: 700; margin: 14px 0 18px 0; text-align: center; letter-spacing: 0.3px; }
-        
+        body { background: radial-gradient(circle at top, #1e3a8a 0%, #0b1329 55%, #070d1d 100%); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+        .login-card { background: rgba(15, 23, 42, 0.86); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 28px 24px; border-radius: 22px; width: 100%; max-width: 390px; box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5); text-align: center; }
+        .logo-container { margin-bottom: 18px; }
+        .logo-badge { width: 52px; height: 52px; border-radius: 15px; background: linear-gradient(145deg, #0f2b5c, #1d4ed8); border: 1px solid rgba(255,255,255,0.16); display: flex; align-items: center; justify-content: center; margin: 0 auto 12px auto; box-shadow: 0 8px 18px rgba(15, 43, 92, 0.45); }
+        .logo-title { font-size: 21px; font-weight: 900; color: #ffffff; letter-spacing: 0.4px; }
+        .logo-subtitle { font-size: 10.5px; color: #93c5fd; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; margin-top: 4px; }
+
         /* Bloque de Estado Unidad y Caja */
-        .status-panel { background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 14px 16px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 11px; }
-        .status-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
-        .status-lbl { display: flex; align-items: center; gap: 8px; color: #cbd5e1; font-weight: 600; }
-        .status-val { font-weight: 800; color: #ffffff; font-size: 14px; }
+        .status-panel { background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 12px 14px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 9px; }
+        .status-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; gap: 8px; }
+        .status-lbl { display: flex; align-items: center; gap: 7px; color: #94a3b8; font-weight: 600; }
+        .status-val { font-weight: 800; color: #ffffff; font-size: 13px; text-align: right; }
         .caja-abierta { color: #34d399; }
         .caja-cerrada { color: #f87171; }
 
-        .input-group { text-align: left; margin-bottom: 16px; position: relative; }
-        label { color: #cbd5e1; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; display: block; letter-spacing: 0.5px; }
-        input { width: 100%; padding: 14px 42px 14px 16px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; color: white; font-size: 15px; font-weight: 600; outline: none; transition: all 0.2s; }
-        input::placeholder { color: #64748b; }
-        input:focus { border-color: #0ea5e9; background: rgba(15, 23, 42, 0.85); box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15); }
+        .input-group { text-align: left; margin-bottom: 15px; position: relative; }
+        label { color: #cbd5e1; font-size: 10.5px; font-weight: 800; text-transform: uppercase; margin-bottom: 6px; display: block; letter-spacing: 0.6px; }
+        input { width: 100%; padding: 13px 42px 13px 14px; background: rgba(2, 6, 23, 0.65); border: 1.5px solid rgba(255, 255, 255, 0.12); border-radius: 12px; color: #ffffff; font-size: 14.5px; font-weight: 600; outline: none; transition: all 0.2s; }
+        input::placeholder { color: #64748b; font-weight: 500; }
+        input:focus { border-color: #38bdf8; background: rgba(2, 6, 23, 0.9); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16); }
         input:disabled { opacity: 0.45; cursor: not-allowed; }
-        
-        .toggle-eye { position: absolute; right: 12px; top: 31px; background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 4px; display: flex; align-items: center; }
-        .btn-access { width: 100%; padding: 14px; background: linear-gradient(135deg, #0ea5e9, #0284c7); color: white; font-weight: 700; font-size: 15px; border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 6px 16px rgba(14, 165, 233, 0.35); transition: all 0.2s; margin-top: 4px; }
-        .btn-access:hover { background: linear-gradient(135deg, #0284c7, #0369a1); }
-        .btn-access:active { transform: translateY(1px); }
-        .btn-refresh { width: 100%; padding: 14px; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; font-weight: 700; font-size: 14px; border-radius: 12px; cursor: pointer; margin-top: 4px; transition: all 0.2s; }
-        .btn-refresh:active { transform: scale(0.99); }
-        
-        .version-text { color: #475569; font-size: 11px; font-weight: 600; margin-top: 20px; }
-        .error-msg { background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; padding: 10px; border-radius: 10px; font-size: 12px; margin-bottom: 16px; font-weight: 600; }
+
+        .toggle-eye { position: absolute; right: 11px; top: 30px; background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 4px; display: flex; align-items: center; }
+        .btn-access { width: 100%; padding: 14px; background: linear-gradient(135deg, #16a34a, #15803d); color: #ffffff; font-weight: 800; font-size: 14.5px; border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 6px 16px rgba(22, 163, 74, 0.3); transition: all 0.2s; margin-top: 4px; display: flex; align-items: center; justify-content: center; }
+        .btn-access:hover { filter: brightness(1.06); }
+        .btn-access:active { transform: scale(0.99); }
+        .btn-refresh { width: 100%; padding: 13px; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; font-weight: 800; font-size: 13.5px; border-radius: 12px; cursor: pointer; margin-top: 4px; transition: all 0.2s; }
+
+        .version-text { color: #64748b; font-size: 11px; font-weight: 600; margin-top: 18px; }
+        .error-msg { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.5); color: #fca5a5; padding: 10px 12px; border-radius: 11px; font-size: 12px; margin-bottom: 15px; font-weight: 700; text-align: left; }
     </style>
 </head>
 <body>
     <div class="login-card">
         <div class="logo-container">
-            <div class="logo-icon">🌐 AVANTA PAGOS</div>
+            <div class="logo-badge">
+                <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
+                    <path d="M20 7L9 31H14.2L20 17.5L25.8 31H31L20 7Z" fill="#ffffff"/>
+                    <path d="M8 28.5C13.5 26 19.5 22 25.5 16.5L22.5 15L30.5 13.5L29 21.5L27.5 18.5C21.5 24 14.5 28 8 28.5Z" fill="#fbbf24"/>
+                </svg>
+            </div>
+            <div class="logo-title">AVANTA PAGOS</div>
             <div class="logo-subtitle">SISTEMA PRO V1.3</div>
         </div>
-        <h2>Control de Acceso</h2>
 
         <!-- Estado en Vivo de Unidad y Caja antes de ingresar -->
         <div class="status-panel">
             <div class="status-row">
                 <div class="status-lbl">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
                         <circle cx="12" cy="10" r="2.5"/>
                         <path d="M8.5 16.5c.8-1.5 2-2.2 3.5-2.2s2.7.7 3.5 2.2"/>
                     </svg>
-                    <span>Unidad:</span>
+                    <span>Unidad</span>
                 </div>
                 <span class="status-val">{{ unidad_txt }}</span>
             </div>
             <div class="status-row">
                 <div class="status-lbl">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="2" y="10" width="20" height="10" rx="2"/>
                         <path d="M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4"/>
                         <line x1="6" y1="15" x2="18" y2="15"/>
                     </svg>
-                    <span>Caja:</span>
+                    <span>Caja</span>
                 </div>
                 <span class="status-val {{ caja_clase }}">{{ caja_txt }}</span>
             </div>
         </div>
 
-        {% if error %}<div class="error-msg">⚠️ {{ error }}</div>{% endif %}
+        {% if error %}<div class="error-msg">{{ error }}</div>{% endif %}
 
         {% if caja_abierta_bool %}
             <form action="/login" method="POST" onsubmit="setTimeout(() => { const b = document.getElementById('btnLoginSubmit'); if(b){ b.disabled = true; b.innerHTML = '<span class=&quot;avanta-spinner&quot; style=&quot;vertical-align:middle; margin-right:7px;&quot;></span>Autenticando...'; } }, 10);">
@@ -771,19 +775,19 @@ LOGIN_HTML = """
                     <label>Contraseña</label>
                     <input type="password" id="inputClaveLogin" name="clave" required placeholder="••••••••">
                     <button type="button" class="toggle-eye" onclick="const i=document.getElementById('inputClaveLogin'); i.type = i.type==='password'?'text':'password';" title="Ver contraseña">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                             <circle cx="12" cy="12" r="3"/>
                         </svg>
                     </button>
                 </div>
                 <button type="submit" id="btnLoginSubmit" class="btn-access">Acceder al Sistema</button>
-                    <input type="hidden" name="tz_cliente" id="tz_cliente" value="UTC">
-                    <script>
-                        try {
-                            document.getElementById('tz_cliente').value = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-                        } catch (e) {}
-                    </script>
+                <input type="hidden" name="tz_cliente" id="tz_cliente" value="UTC">
+                <script>
+                    try {
+                        document.getElementById('tz_cliente').value = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+                    } catch (e) {}
+                </script>
             </form>
         {% else %}
             <div class="input-group">
@@ -794,7 +798,7 @@ LOGIN_HTML = """
                 <label>Contraseña</label>
                 <input type="password" disabled placeholder="••••••••">
             </div>
-            <button type="button" class="btn-refresh" onclick="window.location.reload()">🔒 Caja Cerrada • Verificar Apertura</button>
+            <button type="button" class="btn-refresh" onclick="window.location.reload()">Caja Cerrada • Verificar Apertura</button>
         {% endif %}
 
         <div class="version-text">Avanta Pagos versión 1.3</div>
