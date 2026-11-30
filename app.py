@@ -5256,6 +5256,8 @@ def dashboard_principal():
             cnt_no_pagos = 0
             cnt_diario = 0
             cnt_semanal = 0
+            cnt_quincenal = 0
+            cnt_mensual = 0
 
             if clientes_crudos:
                 c_ids = [c["id"] for c in clientes_crudos]
