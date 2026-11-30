@@ -6917,10 +6917,11 @@ def api_clientes_forzar_enrutado():
 def seccion_respaldo_nube():
     if not session.get("autenticado"):
         return "Sesión expirada"
-        
+
     error_respaldo = None
     total_clientes = 0
     total_pagos = 0
+    hoy_str = date.today().isoformat()
 
     rid = int(session.get("ruta_id") or 1)
     # 🔄 RESPALDO REAL: Verificación física y conteo de consistencia en Neon
@@ -6938,106 +6939,118 @@ def seccion_respaldo_nube():
             cursor.execute("SELECT COUNT(*) AS total FROM pagos WHERE ruta_id = %s AND pagado = 1", (rid,))
             res_p = cursor.fetchone()
             total_pagos = res_p["total"] if isinstance(res_p, dict) else res_p[0]
-            
+
         conn.commit()
     except Exception as e:
         error_respaldo = str(e)
-        
+
     if error_respaldo:
-        estado_texto = "Error de conexión con el servidor"
-        estado_color = "#dc2626"
-        estado_bg = "#fef2f2"
-        estado_borde = "#fecaca"
-        toast_msg = f"ERROR: {error_respaldo}"
+        badge_bg = "rgba(239,68,68,0.22)"
+        badge_borde = "rgba(248,113,113,0.45)"
+        badge_color = "#fca5a5"
+        punto_color = "#ef4444"
+        estado_texto = "ERROR DE CONEXIÓN"
+        toast_msg = f"Error de conexión: {error_respaldo}"
     else:
-        estado_texto = "Conectado al servidor"
-        estado_color = "#16a34a"
-        estado_bg = "#ffffff"
-        estado_borde = "#e2e8f0"
-        toast_msg = f"EXCELENTE: Datos salvados correctamente ({total_clientes} clientes)"
+        badge_bg = "rgba(16,185,129,0.2)"
+        badge_borde = "rgba(52,211,153,0.4)"
+        badge_color = "#6ee7b7"
+        punto_color = "#10b981"
+        estado_texto = "SERVIDOR CONECTADO"
+        toast_msg = f"Respaldo verificado ({total_clientes:,} clientes y {total_pagos:,} cuotas)"
 
-        html_cloud = f"""
-    <div class="section-header-title" style="display:flex; align-items:center; gap:8px;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="m4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></svg>
-        <span>Backup</span>
-    </div>
-    
-    <div style="display:flex; flex-direction:column; gap:14px; padding-bottom:24px;">
-        <!-- Cabecera Visual de Sincronización App -> Nube -->
-        <div style="display:flex; align-items:center; justify-content:center; gap:18px; padding:14px 0 6px 0;">
-            <div style="width:64px; height:64px; border-radius:16px; background:linear-gradient(145deg, #0f2b5c, #1e3a8a); display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; box-shadow:0 6px 14px rgba(15,43,92,0.3); position:relative; border:1px solid rgba(255,255,255,0.1);">
-                <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
-                    <!-- Letra A estilizada de Avanta -->
-                    <path d="M20 7L9 31H14.2L20 17.5L25.8 31H31L20 7Z" fill="#ffffff"/>
-                    <!-- Flecha dorada ascendente -->
-                    <path d="M8 28.5C13.5 26 19.5 22 25.5 16.5L22.5 15L30.5 13.5L29 21.5L27.5 18.5C21.5 24 14.5 28 8 28.5Z" fill="#fbbf24"/>
-                </svg>
-                <span style="font-size:8px; font-weight:900; letter-spacing:0.5px; position:absolute; bottom:4px; right:6px; color:#fbbf24;">PRO</span>
+    html_cloud = f"""
+    <div style="padding:6px 4px 28px 4px; display:flex; flex-direction:column; gap:12px;">
+        <!-- Tarjeta Ejecutiva de Estado Cloud -->
+        <div style="background:linear-gradient(145deg, #0a1f44 0%, #0f2b5c 60%, #1e3a8a 100%); border-radius:16px; padding:18px 16px 14px 16px; color:#ffffff; box-shadow:0 8px 20px rgba(15,43,92,0.22); position:relative; overflow:hidden; text-align:left;">
+            <div style="position:absolute; right:-24px; top:-24px; width:110px; height:110px; border-radius:50%; background:rgba(255,255,255,0.06);"></div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; position:relative; z-index:1;">
+                <div style="display:inline-flex; align-items:center; gap:6px; background:{badge_bg}; border:1px solid {badge_borde}; color:{badge_color}; padding:3px 9px; border-radius:99px; font-size:10px; font-weight:800; letter-spacing:0.4px;">
+                    <span style="width:6px; height:6px; border-radius:50%; background:{punto_color};"></span> {estado_texto}
+                </div>
+                <span style="font-size:10px; font-weight:800; color:#93c5fd; letter-spacing:0.5px;">AVANTA CLOUD</span>
             </div>
-            
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-            
-            <div style="width:64px; height:64px; border-radius:50%; background:linear-gradient(135deg, #06b6d4, #0891b2); display:flex; align-items:center; justify-content:center; color:white; box-shadow:0 6px 14px rgba(8,145,178,0.28);">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+
+            <!-- Diagrama Compacto App -> Nube -->
+            <div style="display:flex; align-items:center; gap:14px; position:relative; z-index:1;">
+                <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                    <div style="width:46px; height:46px; border-radius:13px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center;">
+                        <svg width="24" height="24" viewBox="0 0 40 40" fill="none">
+                            <path d="M20 7L9 31H14.2L20 17.5L25.8 31H31L20 7Z" fill="#ffffff"/>
+                            <path d="M8 28.5C13.5 26 19.5 22 25.5 16.5L22.5 15L30.5 13.5L29 21.5L27.5 18.5C21.5 24 14.5 28 8 28.5Z" fill="#fbbf24"/>
+                        </svg>
+                    </div>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    <div style="width:46px; height:46px; border-radius:50%; background:linear-gradient(135deg, #06b6d4, #0284c7); display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(6,182,212,0.3);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                    </div>
+                </div>
+                <div style="min-width:0;">
+                    <div style="font-size:15px; font-weight:900; color:#ffffff; line-height:1.2;">Sincronización Activa</div>
+                    <div style="font-size:11px; color:#cbd5e1; font-weight:600; margin-top:2px;">Jornada: {hoy_str}</div>
+                </div>
             </div>
-        </div>
 
-        <!-- Tarjeta de Estado de Conexión -->
-        <div style="background:{estado_bg}; border:1px solid {estado_borde}; border-radius:12px; padding:16px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-            <span style="color:{estado_color}; font-weight:800; font-size:15px;">{estado_texto}</span>
-        </div>
-
-        <!-- Tarjeta Informativa de Respaldo -->
-        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-            <h4 style="font-size:13px; font-weight:800; color:#1e293b; margin:0 0 8px 0;">Respaldar información en la nube de Avanta Pagos.</h4>
-            <p style="font-size:12px; color:#64748b; line-height:1.45; margin:0 0 10px 0;">
-                Desde esta herramienta puedes verificar y sincronizar toda la cartera de créditos y cobros directamente hacia tu servidor central en la nube.
-            </p>
-            <p style="font-size:12px; color:#64748b; line-height:1.45; margin:0;">
-                Registros activos verificados: <b style="color:#0f172a;">{total_clientes} clientes</b> y <b style="color:#0f172a;">{total_pagos} cuotas cobradas</b>.
-            </p>
-        </div>
-
-        <!-- Tarjeta de Información de Cuenta -->
-        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-            <h4 style="font-size:13px; font-weight:800; color:#1e293b; margin:0 0 6px 0;">Información de tu cuenta Avanta Cloud</h4>
-            <p style="font-size:12px; color:#64748b; line-height:1.4; margin:0 0 12px 0;">
-                Guarda esta información para mantener el control de acceso a tus datos sincronizados.
-            </p>
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; font-size:13px; font-weight:700; color:#1e293b; margin-bottom:8px;">
-                IdApp: AVANTA-13PROD
-            </div>
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; font-size:13px; font-weight:700; color:#1e293b;">
-                Email: rjhon5953@gmail.com
+            <!-- Contadores Verificados -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.14); position:relative; z-index:1;">
+                <div>
+                    <div style="font-size:9.5px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Clientes en Nube</div>
+                    <div style="font-size:18px; font-weight:900; color:#ffffff; margin-top:2px;">{total_clientes:,}</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:9.5px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Cuotas Cobradas</div>
+                    <div style="font-size:18px; font-weight:900; color:#4ade80; margin-top:2px;">{total_pagos:,}</div>
+                </div>
             </div>
         </div>
 
-        <!-- Tarjeta de Ejecución y Botón Respaldar Verde -->
-        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-            <h4 style="font-size:13px; font-weight:800; color:#1e293b; margin:0 0 6px 0;">Realizar respaldo en la nube</h4>
-            <p style="font-size:12px; color:#64748b; line-height:1.45; margin:0 0 16px 0;">
-                Asegúrate de tener conexión de internet, a continuación debes hacer click en el botón <b>Respaldar</b> para almacenar y confirmar una copia de seguridad en la nube.
+        <!-- Tarjeta de Acciones de Respaldo -->
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="m4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></svg>
+                <span style="font-size:13px; font-weight:800; color:#0f2b5c; text-transform:uppercase; letter-spacing:0.3px;">Copia de Seguridad</span>
+            </div>
+            <p style="font-size:12px; color:#64748b; line-height:1.4; margin:0 0 14px 0;">
+                Verifica la sincronización en el servidor o descarga un respaldo local de tu cartera en formato Excel / CSV.
             </p>
-            <button type="button" id="btnEjecutarBackup" 
-                    onclick="var b=this, t=document.getElementById('toastBackup'); b.style.opacity='0.8'; b.querySelector('span').innerText='Sincronizando...'; setTimeout(function(){{ b.style.opacity='1'; b.querySelector('span').innerText='Respaldar'; t.style.visibility='visible'; t.style.opacity='1'; setTimeout(function(){{ t.style.opacity='0'; setTimeout(function(){{ t.style.visibility='hidden'; }}, 300); }}, 3200); }}, 450);" 
-                    style="width:100%; background:linear-gradient(135deg, #10b981, #059669); color:#ffffff; border:none; border-radius:10px; padding:14px 16px; font-size:15px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; position:relative; box-shadow:0 4px 12px rgba(16,185,129,0.3); transition:all 0.2s;">
-                <span>Respaldar</span>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; right:18px;"><path d="M12 13v8"/><path d="m4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></svg>
+
+            <button type="button" id="btnEjecutarBackup"
+                    onclick="var b=this, s=b.querySelector('span'), t=document.getElementById('toastBackup'); b.disabled=true; b.style.opacity='0.85'; s.innerHTML='<span class=&quot;avanta-spinner&quot; style=&quot;vertical-align:middle; margin-right:7px;&quot;></span>Sincronizando...'; setTimeout(function(){{ b.disabled=false; b.style.opacity='1'; s.innerText='Sincronizar y Respaldar'; t.style.visibility='visible'; t.style.opacity='1'; setTimeout(function(){{ t.style.opacity='0'; setTimeout(function(){{ t.style.visibility='hidden'; }}, 300); }}, 3200); }}, 550);"
+                    style="width:100%; background:linear-gradient(135deg, #16a34a, #15803d); color:#ffffff; border:none; border-radius:11px; padding:13px 16px; font-size:14px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; position:relative; box-shadow:0 4px 12px rgba(22,163,74,0.25); transition:all 0.2s;">
+                <span>Sincronizar y Respaldar</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; right:16px;"><path d="M12 13v8"/><path d="m4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></svg>
             </button>
+
             <a href="/api/exportar_excel_backup" download
-               style="width:100%; margin-top:10px; background:#0f2b5c; color:#ffffff; border:none; border-radius:10px; padding:13px 16px; font-size:14px; font-weight:700; text-decoration:none; display:flex; align-items:center; justify-content:center; position:relative; box-shadow:0 4px 10px rgba(15,43,92,0.2);">
+               style="width:100%; margin-top:9px; background:#eff6ff; color:#0f2b5c; border:1.5px solid #bfdbfe; border-radius:11px; padding:12px 16px; font-size:13.5px; font-weight:800; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px; box-sizing:border-box;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 <span>Descargar Copia en Excel / CSV</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; right:18px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             </a>
         </div>
+
+        <!-- Tarjeta Compacta de Cuenta Cloud -->
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:14px 15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
+            <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:10px;">Credenciales de Cuenta Cloud</div>
+            <div style="display:flex; flex-direction:column; gap:7px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:9px; padding:9px 12px; font-size:12.5px;">
+                    <span style="color:#64748b; font-weight:700;">IdApp</span>
+                    <span style="color:#0f172a; font-weight:800;">AVANTA-13PROD</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:9px; padding:9px 12px; font-size:12.5px;">
+                    <span style="color:#64748b; font-weight:700;">Email</span>
+                    <span style="color:#0f172a; font-weight:800;">rjhon5953@gmail.com</span>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <!-- Notificación Flotante Tipo Toast Nativo -->
+    <!-- Notificación Flotante Tipo Toast -->
     <div id="toastBackup" style="visibility:hidden; opacity:0; position:fixed; bottom:32px; left:50%; transform:translateX(-50%); background:rgba(15, 23, 42, 0.95); color:#ffffff; padding:13px 22px; border-radius:10px; font-size:13px; font-weight:700; z-index:9999; box-shadow:0 8px 20px rgba(0,0,0,0.3); transition:opacity 0.3s ease; text-align:center; min-width:270px; max-width:90%;">
         {toast_msg}
     </div>
     """
-    
+
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return render_template_string(html_cloud)
     return render_template_string(HTML_TEMPLATE, contenido_html=render_template_string(html_cloud))
