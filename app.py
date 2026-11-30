@@ -1519,19 +1519,18 @@ CONTENIDO_HTML = """
 
 {% elif vista == 'nuevo' or vista == 'renovar' %}
     <div style="padding:0 4px 28px 4px;">
-        <div style="display:flex; align-items:center; gap:10px; padding:4px 0 12px 0;">
-            <div style="width:36px; height:36px; border-radius:10px; background:#0f2b5c; color:#ffffff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-            </div>
-            <div style="text-align:left; min-width:0;">
-                <div style="font-size:15px; font-weight:800; color:#0f2b5c; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                    {% if vista == 'renovar' %}RENOVAR CRÉDITO{% else %}NUEVO CLIENTE / CRÉDITO{% endif %}
+        <div style="padding:6px 4px 28px 4px;">
+            {% if vista == 'renovar' %}
+            <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:10px 13px; margin-bottom:12px; display:flex; align-items:center; gap:9px; text-align:left;">
+                <span style="width:28px; height:28px; border-radius:8px; background:#0f2b5c; color:#ffffff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                </span>
+                <div style="min-width:0;">
+                    <div style="font-size:10.5px; font-weight:800; color:#1d4ed8; text-transform:uppercase; letter-spacing:0.4px;">Renovación de Crédito</div>
+                    <div style="font-size:13px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ cliente.nombre }}</div>
                 </div>
-                <div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;">
-                    {% if vista == 'renovar' %}Cliente: {{ cliente.nombre }}{% else %}Registro de titular, condiciones y geolocalización{% endif %}
-                </div>
             </div>
-        </div>
+            {% endif %}
 
         <form id="formNuevoCredito" action="/api/clientes/guardar" method="POST" onsubmit="enviarCreditoAsincrono(event)" style="display:flex; flex-direction:column; gap:12px;">
             {% if vista == 'renovar' %}<input type="hidden" name="cliente_id" value="{{ cliente.id }}">{% endif %}
@@ -1574,7 +1573,7 @@ CONTENIDO_HTML = """
                     <span style="font-size:13.5px; font-weight:800; color:#0f2b5c;">Condiciones del Crédito</span>
                 </div>
 
-                <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:4px;">Monto a Financiar ($)*</label>
+                <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:4px;">Monto a Financiar ({{ moneda }})*</label>
                 <input type="number" step="any" id="calcMonto" name="monto" oninput="calcularCuota()" required placeholder="0.00"
                        style="width:100%; padding:12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:17px; font-weight:800; color:#0f172a; margin-bottom:11px; box-sizing:border-box;">
 
@@ -1630,12 +1629,12 @@ CONTENIDO_HTML = """
                     <div class="card-seg-opt" id="optSeg_MANUAL" onclick="seleccionarSegCredito('MANUAL')"
                          style="padding:9px 10px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#475569; cursor:pointer; user-select:none;">
                         <div style="font-size:12px; font-weight:800;">Monto Manual</div>
-                        <div style="font-size:10.5px; opacity:0.85;">Valor fijo ($)</div>
+                        <div style="font-size:10.5px; opacity:0.85;">Valor fijo ({{ moneda }})</div>
                     </div>
                 </div>
 
                 <div id="contenedorSeguroManual" style="display: none; margin-bottom: 11px;">
-                    <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:4px;">Monto Manual del Seguro ($)</label>
+                    <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:4px;">Monto Manual del Seguro ({{ moneda }})</label>
                     <input type="number" step="any" id="calcSeguroManualVal" name="microseguro_manual_valor" value="0" oninput="calcularCuota()"
                            style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:14px; font-weight:700; color:#0f172a; box-sizing:border-box;">
                 </div>
@@ -1646,13 +1645,30 @@ CONTENIDO_HTML = """
             </div>
 
             <!-- TARJETA 3: SIMULADOR EJECUTIVO EN VIVO -->
-            <div style="background:linear-gradient(145deg, #0a1f44 0%, #0f2b5c 60%, #1e3a8a 100%); border-radius:14px; padding:15px 16px; color:#ffffff; box-shadow:0 6px 16px rgba(15,43,92,0.2); text-align:left;">
-                <div style="font-size:10.5px; font-weight:800; color:#93c5fd; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px;">Proyección del Crédito</div>
-                <div id="simulacionText" style="font-size:22px; font-weight:900; color:#ffffff; letter-spacing:-0.3px;">$0.00 / cuota</div>
-                <div id="seguroDesgloseText" style="font-size:12px; color:#cbd5e1; font-weight:600; margin-top:6px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.12);">Monto Seguro: $0.00 | Neto a Entregar: $0.00</div>
+            <div style="background:linear-gradient(145deg, #0a1f44 0%, #0f2b5c 60%, #1e3a8a 100%); border-radius:15px; padding:16px; color:#ffffff; box-shadow:0 8px 18px rgba(15,43,92,0.22); text-align:left;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span style="font-size:10.5px; font-weight:800; color:#93c5fd; text-transform:uppercase; letter-spacing:0.6px;">Proyección del Crédito</span>
+                    <span style="font-size:10px; font-weight:900; color:#e0e7ff; background:rgba(255,255,255,0.14); padding:2px 8px; border-radius:99px; letter-spacing:0.4px;">{{ moneda_codigo }}</span>
+                </div>
+                <div id="simulacionText" style="font-size:24px; font-weight:900; color:#ffffff; letter-spacing:-0.4px; line-height:1.15;">{{ moneda }}0.00 / cuota</div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.14);">
+                    <div>
+                        <div style="font-size:9.5px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Total a Pagar</div>
+                        <div id="totalPagarText" style="font-size:13px; font-weight:900; color:#ffffff; margin-top:2px;">{{ moneda }}0.00</div>
+                    </div>
+                    <div>
+                        <div style="font-size:9.5px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Seguro</div>
+                        <div id="seguroValText" style="font-size:13px; font-weight:900; color:#cbd5e1; margin-top:2px;">{{ moneda }}0.00</div>
+                    </div>
+                    <div>
+                        <div style="font-size:9.5px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Neto Entrega</div>
+                        <div id="netoEntregarText" style="font-size:13px; font-weight:900; color:#4ade80; margin-top:2px;">{{ moneda }}0.00</div>
+                    </div>
+                </div>
             </div>
 
-                        <!-- TARJETA 1.5: DOCUMENTACIÓN / FOTOS DE CÉDULA (ESTILO GESTOR DE PAGOS) -->
+            <!-- TARJETA 1.5: DOCUMENTACIÓN / FOTOS DE CÉDULA (ESTILO GESTOR DE PAGOS) -->
             <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:14px 15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
                     <span style="font-size:13px; font-weight:800; color:#0f2b5c;">Adicionar fotografía de cédula</span>
@@ -3008,7 +3024,7 @@ function calcularCuota() {
     const interes = parseFloat(document.getElementById('calcInteres').value) || 0;
     const cuotas = parseInt(document.getElementById('calcCuotas').value) || 0;
     const aplicaSeguro = document.getElementById('calcSeguroAccion').value;
-    
+
     let seguro = 0;
     if (aplicaSeguro === '2') {
         seguro = monto * 0.02;
@@ -3017,17 +3033,18 @@ function calcularCuota() {
     } else if (aplicaSeguro === 'MANUAL') {
         seguro = parseFloat(document.getElementById('calcSeguroManualVal').value) || 0;
     }
-    
-    const netoEntregar = monto - seguro;
-    
-    // Desglose automático usando la moneda local detectada del dispositivo móvil
-    document.getElementById('seguroDesgloseText').innerHTML = `Monto Seguro: <b>${configuracionMonedaLocal.formatear(seguro)}</b> | Neto a Entregar: <b style="color:#10b981;">${configuracionMonedaLocal.formatear(netoEntregar)}</b>`;
-    if (monto > 0 && cuotas > 0) {
-        const totalCredito = monto * (1 + (interes / 100));
-        document.getElementById('simulacionText').innerText = configuracionMonedaLocal.formatear(totalCredito / cuotas) + ' / cuota';
-    } else {
-        document.getElementById('simulacionText').innerText = configuracionMonedaLocal.formatear(0) + ' / cuota';
-    }
+
+    const totalCredito = monto > 0 ? monto * (1 + (interes / 100)) : 0;
+    const valorCuota = (monto > 0 && cuotas > 0) ? (totalCredito / cuotas) : 0;
+    const netoEntregar = Math.max(0, monto - seguro);
+
+    document.getElementById('simulacionText').innerText = configuracionMonedaLocal.formatear(valorCuota) + ' / cuota';
+    const elTotal = document.getElementById('totalPagarText');
+    const elSeg = document.getElementById('seguroValText');
+    const elNeto = document.getElementById('netoEntregarText');
+    if (elTotal) elTotal.innerText = configuracionMonedaLocal.formatear(totalCredito);
+    if (elSeg) elSeg.innerText = configuracionMonedaLocal.formatear(seguro);
+    if (elNeto) elNeto.innerText = configuracionMonedaLocal.formatear(netoEntregar);
 }
 
 let diasMoraGlobalTemporal = 0; // Variable de persistencia ambiental para las modales
