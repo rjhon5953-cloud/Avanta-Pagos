@@ -4584,11 +4584,59 @@ function usarMontoExactoBal(val) {
         let dispositivoBluetooth = null;
         let caracteristicaGatt = null;
 
-        async function conectarImpresoraBluetooth() {
+        function actualizarUIBluetooth(estado, detalle, nombreDisp) {
             const boxStatus = document.getElementById('box_bt_status');
+            const badge = document.getElementById('badge_bt_estado');
             const dotStatus = document.getElementById('dot_bt_status');
+            const lblBadge = document.getElementById('lbl_bt_badge');
+            const tituloStatus = document.getElementById('titulo_bt_status');
             const textStatus = document.getElementById('text_bt_status');
             const btnProbar = document.getElementById('btn_probar_print');
+            const btnDesc = document.getElementById('btn_desconectar_bt');
+
+            if (estado === 'conectada') {
+                if (badge) { badge.style.background = 'rgba(16,185,129,0.22)'; badge.style.borderColor = 'rgba(52,211,153,0.45)'; badge.style.color = '#6ee7b7'; }
+                if (dotStatus) dotStatus.style.background = '#10b981';
+                if (lblBadge) lblBadge.innerText = 'EN LÍNEA';
+                if (boxStatus) { boxStatus.style.background = 'rgba(16,185,129,0.22)'; boxStatus.style.borderColor = 'rgba(52,211,153,0.5)'; boxStatus.style.color = '#6ee7b7'; }
+                if (tituloStatus) tituloStatus.innerText = nombreDisp || 'Impresora Térmica 58mm';
+                if (textStatus) textStatus.innerText = detalle || 'Conectada y lista para imprimir recibos';
+                if (btnProbar) {
+                    btnProbar.disabled = false;
+                    btnProbar.style.background = 'linear-gradient(135deg, #16a34a, #15803d)';
+                    btnProbar.style.color = '#ffffff';
+                    btnProbar.style.cursor = 'pointer';
+                    btnProbar.style.boxShadow = '0 4px 12px rgba(22,163,74,0.25)';
+                }
+                if (btnDesc) btnDesc.style.display = 'flex';
+            } else if (estado === 'error') {
+                if (badge) { badge.style.background = 'rgba(239,68,68,0.22)'; badge.style.borderColor = 'rgba(248,113,113,0.45)'; badge.style.color = '#fca5a5'; }
+                if (dotStatus) dotStatus.style.background = '#ef4444';
+                if (lblBadge) lblBadge.innerText = 'SIN CONEXIÓN';
+                if (boxStatus) { boxStatus.style.background = 'rgba(239,68,68,0.18)'; boxStatus.style.borderColor = 'rgba(248,113,113,0.4)'; boxStatus.style.color = '#fca5a5'; }
+                if (textStatus) textStatus.innerText = detalle || 'No se pudo enlazar';
+                if (btnDesc) btnDesc.style.display = 'none';
+            } else {
+                if (badge) { badge.style.background = 'rgba(148,163,184,0.2)'; badge.style.borderColor = 'rgba(148,163,184,0.4)'; badge.style.color = '#cbd5e1'; }
+                if (dotStatus) dotStatus.style.background = '#94a3b8';
+                if (lblBadge) lblBadge.innerText = 'DESCONECTADA';
+                if (boxStatus) { boxStatus.style.background = 'rgba(255,255,255,0.12)'; boxStatus.style.borderColor = 'rgba(255,255,255,0.22)'; boxStatus.style.color = '#ffffff'; }
+                if (tituloStatus) tituloStatus.innerText = 'Impresora Térmica 58mm';
+                if (textStatus) textStatus.innerText = detalle || 'Lista para emparejar vía Bluetooth';
+                if (btnProbar) {
+                    btnProbar.disabled = true;
+                    btnProbar.style.background = '#e2e8f0';
+                    btnProbar.style.color = '#64748b';
+                    btnProbar.style.cursor = 'not-allowed';
+                    btnProbar.style.boxShadow = 'none';
+                }
+                if (btnDesc) btnDesc.style.display = 'none';
+            }
+        }
+
+        async function conectarImpresoraBluetooth() {
+            const btnVinc = document.getElementById('btn_vincular_bt');
+            const textStatus = document.getElementById('text_bt_status');
 
             if (!navigator.bluetooth) {
                 mostrarAvisoAvanta('Bluetooth no compatible', 'Tu navegador no soporta Web Bluetooth. Abre la app desde Google Chrome en Android.', 'alerta');
@@ -4596,6 +4644,10 @@ function usarMontoExactoBal(val) {
             }
 
             try {
+                if (btnVinc) {
+                    btnVinc.disabled = true;
+                    btnVinc.innerHTML = '<span class="avanta-spinner"></span><span>Buscando impresora...</span>';
+                }
                 if (textStatus) textStatus.innerText = "Buscando dispositivos Bluetooth cercanos...";
 
                 dispositivoBluetooth = await navigator.bluetooth.requestDevice({
@@ -4607,6 +4659,11 @@ function usarMontoExactoBal(val) {
                         'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
                         '00001101-0000-1000-8000-00805f9b34fb'
                     ]
+                });
+
+                dispositivoBluetooth.addEventListener('gattserverdisconnected', () => {
+                    caracteristicaGatt = null;
+                    actualizarUIBluetooth('desconectada', 'La impresora se desconectó.');
                 });
 
                 if (textStatus) textStatus.innerText = "Conectando con " + (dispositivoBluetooth.name || "Impresora 58mm") + "...";
@@ -4624,37 +4681,27 @@ function usarMontoExactoBal(val) {
                 }
 
                 if (caracteristicaGatt) {
-                    if (boxStatus) {
-                        boxStatus.style.background = "#dcfce7";
-                        boxStatus.style.color = "#15803d";
-                        boxStatus.style.borderColor = "#86efac";
-                    }
-                    if (dotStatus) dotStatus.style.background = "#16a34a";
-                    if (textStatus) {
-                        textStatus.innerHTML = "Conectada con éxito a: <b style='color:#15803d;'>" + (dispositivoBluetooth.name || "Impresora Térmica 58mm") + "</b>";
-                    }
-                    if (btnProbar) {
-                        btnProbar.disabled = false;
-                        btnProbar.style.background = "linear-gradient(135deg, #16a34a, #15803d)";
-                        btnProbar.style.color = "#ffffff";
-                        btnProbar.style.cursor = "pointer";
-                        btnProbar.style.boxShadow = "0 4px 12px rgba(22,163,74,0.25)";
-                    }
+                    actualizarUIBluetooth('conectada', 'Enlace ESC/POS activo y verificado', dispositivoBluetooth.name || 'Impresora Térmica 58mm');
                 } else {
                     throw new Error("El dispositivo seleccionado no tiene canal de impresión ESC/POS compatible.");
                 }
             } catch (error) {
                 console.error("Error Bluetooth:", error);
-                if (boxStatus) {
-                    boxStatus.style.background = "#fef2f2";
-                    boxStatus.style.color = "#dc2626";
-                    boxStatus.style.borderColor = "#fecaca";
-                }
-                if (dotStatus) dotStatus.style.background = "#ef4444";
-                if (textStatus) {
-                    textStatus.innerText = "No se pudo enlazar (" + (error.message || "Cancelado") + ")";
+                actualizarUIBluetooth('error', "No se pudo enlazar (" + (error.message || "Cancelado") + ")");
+            } finally {
+                if (btnVinc) {
+                    btnVinc.disabled = false;
+                    btnVinc.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg><span>Vincular Impresora (58mm)</span>';
                 }
             }
+        }
+
+        function desconectarImpresoraBluetooth() {
+            if (dispositivoBluetooth && dispositivoBluetooth.gatt && dispositivoBluetooth.gatt.connected) {
+                dispositivoBluetooth.gatt.disconnect();
+            }
+            caracteristicaGatt = null;
+            actualizarUIBluetooth('desconectada', 'Impresora desconectada manualmente');
         }
 
         async function probarImpresionTicket() {
@@ -4662,7 +4709,12 @@ function usarMontoExactoBal(val) {
                 mostrarAvisoAvanta('Impresora no vinculada', 'Primero vincula tu impresora térmica de 58mm.', 'alerta');
                 return;
             }
+            const btnProbar = document.getElementById('btn_probar_print');
             try {
+                if (btnProbar) {
+                    btnProbar.disabled = true;
+                    btnProbar.innerHTML = '<span class="avanta-spinner"></span><span>Imprimiendo prueba...</span>';
+                }
                 const encoder = new TextEncoder();
                 const initEscPos = new Uint8Array([0x1B, 0x40, 0x1B, 0x61, 0x01]);
                 const cuerpo = encoder.encode(
@@ -4678,6 +4730,11 @@ function usarMontoExactoBal(val) {
                 mostrarAvisoAvanta('Prueba Enviada', 'Ticket de prueba enviado a la impresora.', 'exito');
             } catch (error) {
                 mostrarAvisoAvanta('Error de Impresión', 'Error al imprimir ticket: ' + error.message, 'error');
+            } finally {
+                if (btnProbar && caracteristicaGatt) {
+                    btnProbar.disabled = false;
+                    btnProbar.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimir Ticket de Prueba</span>';
+                }
             }
         }
 
@@ -7389,51 +7446,62 @@ def seccion_bluetooth_impresora():
         return "Sesión expirada"
 
     html_bluetooth = """
-    <div style="padding:0 4px 28px 4px;">
-        <!-- Cabecera Corporativa -->
-        <div style="display:flex; align-items:center; gap:10px; padding:4px 0 10px 0;">
-            <div style="width:36px; height:36px; border-radius:10px; background:#0f2b5c; color:#ffffff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+    <div style="padding:6px 4px 28px 4px; display:flex; flex-direction:column; gap:12px;">
+        <!-- Tarjeta Ejecutiva de Estado de Impresora -->
+        <div style="background:linear-gradient(145deg, #0a1f44 0%, #0f2b5c 60%, #1e3a8a 100%); border-radius:16px; padding:18px 16px 14px 16px; color:#ffffff; box-shadow:0 8px 20px rgba(15,43,92,0.22); position:relative; overflow:hidden; text-align:left;">
+            <div style="position:absolute; right:-24px; top:-24px; width:110px; height:110px; border-radius:50%; background:rgba(255,255,255,0.06);"></div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; position:relative; z-index:1;">
+                <div id="badge_bt_estado" style="display:inline-flex; align-items:center; gap:6px; background:rgba(148,163,184,0.2); border:1px solid rgba(148,163,184,0.4); color:#cbd5e1; padding:3px 9px; border-radius:99px; font-size:10px; font-weight:800; letter-spacing:0.4px;">
+                    <span id="dot_bt_status" style="width:6px; height:6px; border-radius:50%; background:#94a3b8;"></span>
+                    <span id="lbl_bt_badge">DESCONECTADA</span>
+                </div>
+                <span style="font-size:10px; font-weight:800; color:#93c5fd; letter-spacing:0.5px;">ESC/POS • 58MM</span>
             </div>
-            <div style="text-align:left;">
-                <div style="font-size:15px; font-weight:800; color:#0f2b5c; line-height:1.15;">IMPRESORA TÉRMICA 58MM</div>
-                <div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;">Enlace inalámbrico ESC/POS para recibos en ruta</div>
+
+            <div style="display:flex; align-items:center; gap:14px; position:relative; z-index:1;">
+                <div id="box_bt_status" style="width:52px; height:52px; border-radius:14px; background:rgba(255,255,255,0.12); border:1.5px solid rgba(255,255,255,0.22); color:#ffffff; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all 0.3s;">
+                    <svg id="icon_bt_status" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                </div>
+                <div style="min-width:0; flex:1;">
+                    <div id="titulo_bt_status" style="font-size:16px; font-weight:900; color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Impresora Térmica 58mm</div>
+                    <div id="text_bt_status" style="font-size:11.5px; color:#cbd5e1; font-weight:600; margin-top:2px; line-height:1.35;">Lista para emparejar vía Bluetooth</div>
+                </div>
             </div>
         </div>
 
-        <!-- Nota Técnica -->
-        <div style="background:#eff6ff; border:1px solid #dbeafe; border-radius:10px; padding:9px 12px; margin-bottom:12px; display:flex; align-items:center; gap:8px; text-align:left;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-            <span style="font-size:11.5px; color:#1e3a8a; font-weight:600; line-height:1.3;">Enciende tu impresora portátil de 58mm y activa el Bluetooth y la Ubicación del celular antes de vincular.</span>
-        </div>
-
-        <!-- Panel de Estado Interactivo -->
-        <div style="background:#ffffff; border-radius:16px; border:1px solid #e2e8f0; padding:22px 16px; margin-bottom:12px; box-shadow:0 4px 12px rgba(15,23,42,0.04); text-align:center;">
-            <div id="box_bt_status" style="width:68px; height:68px; border-radius:18px; background:#f1f5f9; color:#64748b; display:flex; align-items:center; justify-content:center; margin:0 auto 14px auto; border:1.5px solid #e2e8f0; transition:all 0.3s;">
-                <svg id="icon_bt_status" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        <!-- Tarjeta de Controles -->
+        <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:16px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+                <span style="font-size:13px; font-weight:800; color:#0f2b5c; text-transform:uppercase; letter-spacing:0.3px;">Conexión y Pruebas</span>
             </div>
 
-            <div style="display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #e2e8f0; padding:4px 10px; border-radius:20px; margin-bottom:8px;">
-                <span id="dot_bt_status" style="width:8px; height:8px; border-radius:50%; background:#94a3b8;"></span>
-                <span style="font-size:10.5px; font-weight:800; color:#475569; letter-spacing:0.4px;">PROTOCOLO ESC/POS • 58MM</span>
-            </div>
-
-            <h4 style="font-size:16px; color:#0f172a; margin:4px 0 6px 0; font-weight:800;">Estado de la Impresora</h4>
-            <p id="text_bt_status" style="font-size:12.5px; color:#64748b; font-weight:600; margin:0 0 18px 0; line-height:1.4;">Desconectada • Lista para emparejar</p>
-
-            <div style="display:flex; flex-direction:column; gap:10px;">
-                <button type="button" onclick="conectarImpresoraBluetooth()"
-                        style="width:100%; padding:14px; background:linear-gradient(135deg, #0f2b5c, #1e3a8a); color:#ffffff; border:none; border-radius:11px; font-weight:800; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(15,43,92,0.22);">
+            <div style="display:flex; flex-direction:column; gap:9px;">
+                <button type="button" id="btn_vincular_bt" onclick="conectarImpresoraBluetooth()"
+                        style="width:100%; padding:13px; background:linear-gradient(135deg, #0f2b5c, #1e3a8a); color:#ffffff; border:none; border-radius:11px; font-weight:800; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(15,43,92,0.22);">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
-                    Vincular Impresora (58mm)
+                    <span>Vincular Impresora (58mm)</span>
                 </button>
 
                 <button type="button" onclick="probarImpresionTicket()" id="btn_probar_print" disabled
                         style="width:100%; padding:13px; background:#e2e8f0; color:#64748b; border:none; border-radius:11px; font-weight:800; font-size:13.5px; cursor:not-allowed; display:flex; align-items:center; justify-content:center; gap:8px; transition:all 0.2s;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                    Imprimir Ticket de Prueba
+                    <span>Imprimir Ticket de Prueba</span>
+                </button>
+
+                <button type="button" id="btn_desconectar_bt" onclick="desconectarImpresoraBluetooth()" style="display:none; width:100%; padding:11px; background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:11px; font-weight:800; font-size:13px; cursor:pointer; align-items:center; justify-content:center; gap:7px;">
+                    Desconectar Impresora
                 </button>
             </div>
+        </div>
+
+        <!-- Requisitos Rápidos -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:11px 13px; display:flex; align-items:flex-start; gap:9px; text-align:left;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span style="font-size:11.5px; color:#475569; font-weight:600; line-height:1.4;">
+                Antes de vincular, enciende la impresora portátil de <b>58mm</b> y activa el <b>Bluetooth</b> y la <b>Ubicación</b> en tu celular (Chrome Android).
+            </span>
         </div>
     </div>
     """
