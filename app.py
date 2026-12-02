@@ -187,21 +187,54 @@ db_pool = SimpleConnectionPool(
 )
 
 def get_db():
-    """Obtiene una conexión lista del pool sin repetir SELECT 1 en la misma petición."""
+    """Obtiene una conexión viva del pool descartando conexiones cerradas por Neon."""
     if 'db_conn' in g and not g.db_conn.closed:
         return g.db_conn
-    conn = db_pool.getconn()
-    try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT 1")
-    except Exception:
-        try:
-            db_pool.putconn(conn, close=True)
-        except Exception:
-            pass
+
+    for _ in range(3):
         conn = db_pool.getconn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+            g.db_conn = conn
+            return g.db_conn
+        except Exception:
+            try:
+                db_pool.putconn(conn, close=True)
+            except Exception:
+                pass
+
+    conn = psycopg2.connect(DATABASE_URL, cursor_factory=DictCursor)
     g.db_conn = conn
     return g.db_conn
+
+def obtener_permisos_ruta(conn, rid):
+    """Lee en tiempo real los permisos y topes configurados por el dueño para esta ruta."""
+    permisos = {
+        "puede_crear_creditos": 1,
+        "puede_registrar_gastos": 1,
+        "tope_credito": Decimal("0.00"),
+        "tope_gasto_diario": Decimal("0.00"),
+    }
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT COALESCE(puede_crear_creditos, 1) AS puede_crear_creditos,
+                       COALESCE(puede_registrar_gastos, 1) AS puede_registrar_gastos,
+                       COALESCE(tope_credito, 0) AS tope_credito,
+                       COALESCE(tope_gasto_diario, 0) AS tope_gasto_diario
+                FROM rutas WHERE id = %s
+            """, (rid,))
+            row = cur.fetchone()
+            if row:
+                d = dict(row)
+                permisos["puede_crear_creditos"] = int(d.get("puede_crear_creditos", 1))
+                permisos["puede_registrar_gastos"] = int(d.get("puede_registrar_gastos", 1))
+                permisos["tope_credito"] = Decimal(str(d.get("tope_credito") or "0"))
+                permisos["tope_gasto_diario"] = Decimal(str(d.get("tope_gasto_diario") or "0"))
+    except Exception as e:
+        print(f"Aviso permisos ruta: {e}")
+    return permisos
 
 def release_db(conn):
     """Debe quedar vacío, el context manager se encarga abajo"""
@@ -6500,6 +6533,18 @@ def guardar_nuevo_cliente():
                     microseguro_valor = round(Decimal(raw_val if raw_val != "" else "0"), 2)
                     
             rid = int(session.get("ruta_id") or 1)
+            permisos = obtener_permisos_ruta(conn, rid)
+            if permisos["puede_crear_creditos"] == 0:
+                return jsonify({
+                    "status": "error",
+                    "message": "El administrador ha bloqueado la creación de créditos en esta ruta."
+                }), 403
+
+            if permisos["tope_credito"] > 0 and monto > permisos["tope_credito"]:
+                return jsonify({
+                    "status": "error",
+                    "message": f"El monto excede el tope máximo autorizado por crédito ({permisos['tope_credito']:.2f})."
+                }), 403
             cursor.execute("SELECT valor FROM configuracion WHERE llave = 'fecha_jornada_activa' AND ruta_id = %s", (rid,))
             row_fja = cursor.fetchone()
             turno_balance_cred = str(dict(row_fja).get("valor") if row_fja else ahora_local().date().isoformat()).strip()
@@ -6660,6 +6705,25 @@ def balance_guardar_movimiento():
     try:
         with conn.cursor() as cursor:
             rid = int(session.get("ruta_id") or 1)
+            if str(tipo or "").strip().lower() in ("salida", "egreso", "gasto"):
+                permisos = obtener_permisos_ruta(conn, rid)
+                if permisos["puede_registrar_gastos"] == 0:
+                    return """<script>alert('El administrador ha bloqueado el registro de gastos en esta ruta.'); window.location.href='/menu/balance';</script>""", 403
+
+                if permisos["tope_gasto_diario"] > 0:
+                    hoy_iso = ahora_local().date().isoformat()
+                    cursor.execute("""
+                        SELECT COALESCE(SUM(monto), 0) AS total
+                        FROM balance_movimientos
+                        WHERE ruta_id = %s
+                          AND LOWER(TRIM(tipo)) IN ('salida', 'egreso', 'gasto')
+                          AND LEFT(COALESCE(fecha::text, ''), 10) = %s
+                          AND LOWER(COALESCE(concepto, '')) NOT LIKE '%%crédito%%'
+                          AND LOWER(COALESCE(concepto, '')) NOT LIKE '%%credito%%'
+                    """, (rid, hoy_iso))
+                    gastado_hoy = Decimal(str(cursor.fetchone()["total"] or "0"))
+                    if (gastado_hoy + monto) > permisos["tope_gasto_diario"]:
+                        return f"""<script>alert('Este gasto supera el tope diario autorizado ({permisos["tope_gasto_diario"]:.2f}). Gastado hoy: {gastado_hoy:.2f}'); window.location.href='/menu/balance';</script>""", 403
             cursor.execute("SELECT valor FROM configuracion WHERE llave = 'fecha_jornada_activa' AND ruta_id = %s", (rid,))
             row_j = cursor.fetchone()
             hoy_str = row_j["valor"] if (row_j and row_j["valor"]) else date.today().isoformat()
