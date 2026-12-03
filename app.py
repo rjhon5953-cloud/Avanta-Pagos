@@ -1632,13 +1632,21 @@ CONTENIDO_HTML = """
                 <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:5px;">Frecuencia de Cobro</label>
                 <input type="hidden" name="frecuencia" id="inputFreqCredito" value="Diaria">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:13px;">
-                    <div id="btnFreqDiaria" onclick="document.getElementById('inputFreqCredito').value='Diaria'; seleccionarFreqCredito('Diaria')"
+                    <div id="btnFreqDiaria" class="btn-freq-cred" onclick="seleccionarFreqCredito('Diaria')"
                          style="padding:11px; border-radius:10px; border:2px solid #0f2b5c; background:#0f2b5c; color:#ffffff; font-size:13px; font-weight:800; text-align:center; cursor:pointer; user-select:none;">
                         Diaria
                     </div>
-                    <div id="btnFreqSemanal" onclick="document.getElementById('inputFreqCredito').value='Semanal'; seleccionarFreqCredito('Semanal')"
+                    <div id="btnFreqSemanal" class="btn-freq-cred" onclick="seleccionarFreqCredito('Semanal')"
                          style="padding:11px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#475569; font-size:13px; font-weight:700; text-align:center; cursor:pointer; user-select:none;">
                         Semanal
+                    </div>
+                    <div id="btnFreqQuincenal" class="btn-freq-cred" onclick="seleccionarFreqCredito('Quincenal')"
+                         style="padding:11px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#475569; font-size:13px; font-weight:700; text-align:center; cursor:pointer; user-select:none;">
+                        Quincenal
+                    </div>
+                    <div id="btnFreqMensual" class="btn-freq-cred" onclick="seleccionarFreqCredito('Mensual')"
+                         style="padding:11px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#475569; font-size:13px; font-weight:700; text-align:center; cursor:pointer; user-select:none;">
+                        Mensual
                     </div>
                 </div>
 
@@ -3640,14 +3648,18 @@ document.addEventListener("DOMContentLoaded", function() {
 
         function seleccionarFreqCredito(tipo) {
             document.getElementById('inputFreqCredito').value = tipo;
-            const bDia = document.getElementById('btnFreqDiaria');
-            const bSem = document.getElementById('btnFreqSemanal');
-            if (tipo === 'Diaria') {
-                bDia.style.border = '2px solid #0f2b5c'; bDia.style.background = '#0f2b5c'; bDia.style.color = '#ffffff'; bDia.style.fontWeight = '800';
-                bSem.style.border = '1.5px solid #cbd5e1'; bSem.style.background = '#f8fafc'; bSem.style.color = '#475569'; bSem.style.fontWeight = '700';
-            } else {
-                bSem.style.border = '2px solid #0f2b5c'; bSem.style.background = '#0f2b5c'; bSem.style.color = '#ffffff'; bSem.style.fontWeight = '800';
-                bDia.style.border = '1.5px solid #cbd5e1'; bDia.style.background = '#f8fafc'; bDia.style.color = '#475569'; bDia.style.fontWeight = '700';
+            document.querySelectorAll('.btn-freq-cred').forEach(b => {
+                b.style.border = '1.5px solid #cbd5e1';
+                b.style.background = '#f8fafc';
+                b.style.color = '#475569';
+                b.style.fontWeight = '700';
+            });
+            const activo = document.getElementById('btnFreq' + tipo);
+            if (activo) {
+                activo.style.border = '2px solid #0f2b5c';
+                activo.style.background = '#0f2b5c';
+                activo.style.color = '#ffffff';
+                activo.style.fontWeight = '800';
             }
         }
 
@@ -3834,7 +3846,7 @@ function mostrarTicketAvanta(tk) {
         }
         setTexto('tkFechaEmision', tk.pie_sistema || 'Sistema de Gestión de Cobros Avanta');
     } else {
-        const unidadPlazo = (tk.frecuencia === 'Semanal') ? 'Semanas' : 'Días';
+        const unidadPlazo = ({ Semanal: 'Semanas', Quincenal: 'Quincenas', Mensual: 'Meses' }[tk.frecuencia]) || 'Días';
         if (bloqueCond) {
             bloqueCond.innerHTML = `
                 <div><b>Cód. Crédito:</b> <span id="tkCodigo">${tk.codigo || '000000'}</span></div>
@@ -3923,7 +3935,7 @@ async function compartirTicketAvanta() {
     if (!ultimoTicketAvantaData) return;
     const tk = ultimoTicketAvantaData;
     const esPago = (tk.tipo === 'pago');
-    const unidadPlazo = (tk.frecuencia === 'Semanal') ? 'Semanas' : 'Días';
+    const unidadPlazo = ({ Semanal: 'Semanas', Quincenal: 'Quincenas', Mensual: 'Meses' }[tk.frecuencia]) || 'Días';
 
     const canvas = document.createElement('canvas');
     canvas.width = 640;
@@ -5057,14 +5069,45 @@ def dashboard_principal():
             turno_id_real = cfg_dash["fecha_jornada_activa"]
 
         if val_caja == "0":
-            return """
-                <div style="text-align:center; padding:50px; font-family:sans-serif; background:#0f172a; color:white; min-height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center;">
-                    <h1 style="color:#ef4444; font-size:32px; margin-bottom:10px;">⚠️ Jornada No Autorizada</h1>
-                    <p style="color:#cbd5e1; font-size:16px; max-width:450px; line-height:1.6;">Tu caja se encuentra actualmente cerrada. Solicita al Administrador el pase de inicio para comenzar las cobranzas de hoy.</p>
-                    <br>
-                    <a href="/login" style="color:#a855f7; text-decoration:none; font-weight:bold; background:rgba(168,85,247,0.1); padding:10px 20px; border-radius:8px; border:1px solid #a855f7;">Volver al Inicio</a>
-                </div>
-            """, 403
+            return """<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AVANTA PAGOS • Caja Cerrada</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; }
+        body { background: radial-gradient(circle at top, #1e3a8a 0%, #0b1329 55%, #070d1d 100%); color: #f1f5f9; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .card { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(248, 113, 113, 0.28); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-radius: 22px; width: 100%; max-width: 370px; padding: 30px 24px; text-align: center; box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55); }
+        .icon-wrap { width: 62px; height: 62px; border-radius: 18px; background: rgba(239, 68, 68, 0.14); border: 1.5px solid rgba(248, 113, 113, 0.4); color: #f87171; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; }
+        .pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.35); color: #fca5a5; font-size: 10.5px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; padding: 4px 11px; border-radius: 99px; margin-bottom: 12px; }
+        h1 { font-size: 20px; font-weight: 900; color: #ffffff; margin-bottom: 8px; letter-spacing: -0.2px; }
+        p { font-size: 13.5px; color: #94a3b8; line-height: 1.55; margin-bottom: 22px; font-weight: 500; }
+        .btn-primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13.5px; background: linear-gradient(135deg, #0f2b5c, #1d4ed8); border: 1px solid rgba(147, 197, 253, 0.35); color: #ffffff; text-decoration: none; border-radius: 12px; font-size: 14px; font-weight: 800; margin-bottom: 10px; box-shadow: 0 6px 16px rgba(15, 43, 92, 0.45); }
+        .btn-secondary { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); color: #cbd5e1; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .brand { margin-top: 18px; font-size: 11px; color: #64748b; font-weight: 700; letter-spacing: 0.4px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="icon-wrap">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+        </div>
+        <div class="pill"><span style="width:6px; height:6px; border-radius:50%; background:#ef4444;"></span> Caja Cerrada</div>
+        <h1>Jornada Finalizada</h1>
+        <p>Tu caja se encuentra cerrada en este momento. Solicita al administrador la apertura de jornada para continuar con tus cobros.</p>
+        <button type="button" class="btn-primary" onclick="window.location.reload()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            Verificar Apertura
+        </button>
+        <a href="/login" class="btn-secondary">Volver al Inicio</a>
+        <div class="brand">AVANTA PAGOS • PRO V1.3</div>
+    </div>
+</body>
+</html>""", 403
     except Exception as e:
         print(f"Error en validación de jornada: {e}")
 
@@ -5582,6 +5625,8 @@ def dashboard_principal():
                                 style="width:100%; padding:9px 6px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:12.5px; font-weight:800; color:#0f172a; background:#ffffff; box-sizing:border-box;">
                             <option value="Diaria">Diaria</option>
                             <option value="Semanal">Semanal</option>
+                            <option value="Quincenal">Quincenal</option>
+                            <option value="Mensual">Mensual</option>
                         </select>
                     </div>
                     <div>
@@ -6475,7 +6520,12 @@ def guardar_nuevo_cliente():
         return jsonify({"status": "error", "message": "Valores numéricos inválidos"}), 400
 
     raw_freq = (request.form.get("frecuencia") or request.form.get("frecuencia_pago") or "Diaria").strip().lower()
-    frecuencia = "Semanal" if raw_freq == "semanal" else "Diaria"
+    frecuencia = {
+        "diaria": "Diaria",
+        "semanal": "Semanal",
+        "quincenal": "Quincenal",
+        "mensual": "Mensual",
+    }.get(raw_freq, "Diaria")
     # 📌 CORREGIDO: Se empareja con el name real de tus opciones HTML
     aplica_seguro = request.form.get("aplicar_seguro", "NO")
     
