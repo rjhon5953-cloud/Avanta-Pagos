@@ -1789,16 +1789,16 @@ CONTENIDO_HTML = """
 
             <!-- TARJETA 4: GEOLOCALIZACIÓN Y GUARDADO -->
             <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:14px; box-shadow:0 2px 6px rgba(15,23,42,0.03);">
-                <input type="hidden" id="latitud_input" name="latitud">
-                <input type="hidden" id="longitud_input" name="longitud">
-
+                <input type="hidden" id="latitud_input" name="latitud" value="{{ cliente.latitud | default('') if vista == 'renovar' else '' }}">
+                <input type="hidden" id="longitud_input" name="longitud" value="{{ cliente.longitud | default('') if vista == 'renovar' else '' }}">
                 <button type="button" onclick="obtenerCoordenadasGPS()"
                         style="width:100%; padding:12px; background:#eff6ff; color:#1d4ed8; border:1.5px solid #bfdbfe; border-radius:10px; font-size:13px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                     Capturar Ubicación GPS del Local
                 </button>
-                <p id="status_gps" style="font-size:11.5px; color:#64748b; font-weight:600; margin:6px 0 12px 0; text-align:center;">Ubicación GPS pendiente de captura</p>
-
+                <p id="status_gps" style="font-size:11.5px; color:{{ '#16a34a' if (vista == 'renovar' and cliente and cliente.latitud) else '#64748b' }}; font-weight:600; margin:6px 0 12px 0; text-align:center;">
+                    {{ 'Ubicación GPS previa conservada (puedes actualizarla si cambió)' if (vista == 'renovar' and cliente and cliente.latitud) else 'Ubicación GPS pendiente de captura' }}
+                </p>
                 <button type="submit" id="btnGuardarCredito" class="btn-accion btn-pagar"
                         style="width:100%; padding:14px; font-size:14.5px; font-weight:800; background:linear-gradient(135deg, #16a34a, #15803d); color:#ffffff; border:none; border-radius:11px; cursor:pointer; box-shadow:0 4px 12px rgba(22,163,74,0.25);">
                     Guardar y Crear Crédito
@@ -2898,7 +2898,6 @@ function navegarRuta(url, saltarHistorial = false) {
             actualizarCabeceraAvanta(url);
             if (url === '/' && typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
             window.scrollTo({ top: 0, behavior: 'instant' });
-            if (url === '/nuevo' || url.startsWith('/mover_renovacion')) activarGpsNativo();
             setTimeout(() => { bar.style.opacity = '0'; bar.style.width = '0%'; }, 180);
         })
         .catch(() => {
@@ -2928,17 +2927,6 @@ function actualizarEstadoRedAvanta() {
 }
 window.addEventListener('offline', actualizarEstadoRedAvanta);
 window.addEventListener('online', actualizarEstadoRedAvanta);
-
-function activarGpsNativo() {
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(function(position) {
-            if (document.getElementById('latitud_input')) {
-                document.getElementById('latitud_input').value = position.coords.latitude;
-                document.getElementById('longitud_input').value = position.coords.longitude;
-            }
-        });
-    }
-}
 
 function verFichaCliente(id) {
     fetch('/api/cliente_info/' + id)
@@ -2996,33 +2984,23 @@ function filtrarClientes() {
 }
 
 function filtrarEstado(tipo) {
-    // 🧠 MOTOR DE FILTRADO POR ESTADOS DE CARTERA
     const container = document.getElementById('clientesContainer');
     if (!container) return;
-    
-    const cardsPremium = container.getElementsByClassName('cliente-card-premium');
-    const cardsTradicionales = container.getElementsByClassName('cliente-card');
-    const todasLasCards = [...cardsPremium, ...cardsTradicionales];
-    
-    for (let i = 0; i < todasLasCards.length; i++) {
-        const card = todasLasCards[i];
-        
-        // 🛡️ FIJADO: Comparación limpia con tres signos de igual (===)
-        if (tipo === 'todos') {
-            card.style.setProperty('display', 'flex', 'important');
-        } else if (tipo === 'mora') {
-            if (card.getAttribute('data-mora') === '1') {
-                card.style.setProperty('display', 'flex', 'important');
-            } else {
-                card.style.setProperty('display', 'none', 'important');
-            }
-        }
-    }
-    
-    // Cambiar clases activas visuales en los botones superiores
-    const buttons = document.querySelectorAll('.filter-chip');
-    buttons.forEach(btn => btn.classList.remove('active'));
-    event.currentTarget.classList.add('active');
+
+    const cards = [
+        ...container.getElementsByClassName('cliente-card-premium'),
+        ...container.getElementsByClassName('cliente-card')
+    ];
+
+    cards.forEach(card => {
+        const esMora = card.getAttribute('data-mora') === '1';
+        const mostrar = (tipo === 'todos') || (tipo === 'mora' && esMora) || (tipo === 'aldia' && !esMora);
+        card.style.setProperty('display', mostrar ? 'flex' : 'none', 'important');
+    });
+
+    document.querySelectorAll('.btn-filtro').forEach(btn => btn.classList.remove('active'));
+    const btnActivo = document.getElementById('f-' + tipo);
+    if (btnActivo) btnActivo.classList.add('active');
 }
 
 function manejarTipoSeguro() {
@@ -3458,6 +3436,7 @@ function obtenerCoordenadasGPS() {
             document.getElementById('longitud_input').value = lon;
             
             statusText.innerHTML = `Ubicación fijada: <b>${lat.toFixed(5)}</b>, ${lon.toFixed(5)}`;
+            statusText.style.color = '#16a34a';
         },
         function (error) {
             statusText.innerText = "No se pudo capturar el GPS.";
@@ -6561,7 +6540,12 @@ def guardar_nuevo_cliente():
                 )
 
             # 💸 2. ÚNICO ASIENTO DE EGRESO DE CAPITAL en el turno activo
-            concepto_egreso = f"💸 CAPITAL ENTREGADO EN CRÉDITO NUEVO - CLIENTE: {nombre}"
+            es_renovacion = bool(cliente_id_renovacion and cliente_id_renovacion.isdigit())
+            concepto_egreso = (
+                f"💸 CAPITAL ENTREGADO EN RENOVACIÓN - CLIENTE: {nombre}"
+                if es_renovacion
+                else f"💸 CAPITAL ENTREGADO EN CRÉDITO NUEVO - CLIENTE: {nombre}"
+            )
             cursor.execute(
                 """
                 INSERT INTO balance_movimientos (tipo, categoria, concepto, monto, fecha, comprobante, ruta_id)
@@ -6569,7 +6553,6 @@ def guardar_nuevo_cliente():
                 """,
                 (concepto_egreso, monto, turno_balance_cred, rid)
             )
-            
             # 📊 3. Calcular posición secuencial de enrutamiento (Blindado contra DictRow)
             cursor.execute("SELECT COALESCE(MAX(orden), 0) FROM clientes WHERE ruta_id = %s", (rid,))
             res_orden = cursor.fetchone()
@@ -6617,11 +6600,13 @@ def guardar_nuevo_cliente():
                     SET nombre = %s, telefono = %s, direccion = %s, referencia = %s, identificacion = %s,
                         monto = %s, interes_porcentaje = %s, monto_total = %s, cuotas = %s, frecuencia = %s,
                         valor_cuota = %s, fecha_inicio = %s, fecha_vencimiento = %s, estado = 'Activo', fecha_gestion = NULL,
+                        latitud = CASE WHEN %s <> '' THEN %s ELSE latitud END,
+                        longitud = CASE WHEN %s <> '' THEN %s ELSE longitud END,
                         foto_cedula_frente = CASE WHEN %s <> '' THEN %s ELSE foto_cedula_frente END,
                         foto_cedula_reverso = CASE WHEN %s <> '' THEN %s ELSE foto_cedula_reverso END
                     WHERE id = %s
                     """,
-                    (nombre, telefono, direccion, referencia, identificacion, monto, interes_porcentaje, monto_total, cuotas, frecuencia, valor_cuota, fecha_inicio_dt.isoformat(), fecha_vencimiento_dt.isoformat(), foto_cedula_frente, foto_cedula_frente, foto_cedula_reverso, foto_cedula_reverso, cliente_id)
+                    (nombre, telefono, direccion, referencia, identificacion, monto, interes_porcentaje, monto_total, cuotas, frecuencia, valor_cuota, fecha_inicio_dt.isoformat(), fecha_vencimiento_dt.isoformat(), latitud, latitud, longitud, longitud, foto_cedula_frente, foto_cedula_frente, foto_cedula_reverso, foto_cedula_reverso, cliente_id)
                 )
             else:
                 cursor.execute(
@@ -7854,26 +7839,33 @@ def api_reset_saltos_hoy():
     if not session.get("autenticado"):
         return redirect("/login")
 
+    rid = int(session.get("ruta_id") or 1)
     conn = get_db()
     try:
         with conn.cursor() as cursor:
-            cursor.execute("SELECT valor FROM configuracion WHERE llave = 'fecha_jornada_activa'")
+            cursor.execute("SELECT valor FROM configuracion WHERE llave = 'fecha_jornada_activa' AND ruta_id = %s", (rid,))
             row_j = cursor.fetchone()
-            hoy_str = row_j["valor"] if (row_j and row_j["valor"]) else date.today().isoformat()
+            hoy_iso = str(row_j["valor"]).strip()[:10] if (row_j and row_j["valor"]) else ahora_local().date().isoformat()
 
             cursor.execute("""
                 UPDATE clientes
                 SET fecha_gestion = NULL
-                WHERE estado = 'Activo'
-                  AND fecha_gestion = %s
-                  AND id NOT IN (SELECT DISTINCT cliente_id FROM pagos WHERE fecha_pago_real = %s AND valor_pagado > 0)
-            """, (hoy_str, hoy_str))
+                WHERE ruta_id = %s
+                  AND estado = 'Activo'
+                  AND LEFT(COALESCE(fecha_gestion::text, ''), 10) = %s
+                  AND id NOT IN (
+                      SELECT DISTINCT cliente_id FROM pagos
+                      WHERE ruta_id = %s
+                        AND LEFT(COALESCE(fecha_pago_real::text, ''), 10) = %s
+                        AND COALESCE(valor_pagado, 0) > 0
+                  )
+            """, (rid, hoy_iso, rid, hoy_iso))
             conn.commit()
     except Exception as e:
+        conn.rollback()
         print(f"Error al reiniciar no pagos de hoy: {e}")
 
     return redirect("/")
-
 
 @app.route("/api/clientes/lista_negra/<int:id>", methods=["POST"])
 def api_lista_negra(id):
@@ -7991,7 +7983,7 @@ def seccion_pagos_hoy():
     if not session.get("autenticado"): 
         return "Sesión expirada"
         
-    hoy_str = date.today().isoformat()
+    hoy_str = ahora_local().date().isoformat()
 
     rid = int(session.get("ruta_id") or 1)
     conn = get_db()
@@ -8003,19 +7995,18 @@ def seccion_pagos_hoy():
                 SELECT p.id AS pago_id, c.id AS cliente_id, c.nombre, p.numero, p.valor_pagado
                 FROM pagos p
                 JOIN clientes c ON p.cliente_id = c.id
-                WHERE c.ruta_id = %s AND p.fecha_pago_real = %s AND p.valor_pagado > 0
+                WHERE c.ruta_id = %s AND LEFT(COALESCE(p.fecha_pago_real::text, ''), 10) = %s AND p.valor_pagado > 0
                 ORDER BY c.nombre ASC, p.numero ASC
                 """, (rid, hoy_str)
             )
             pagos_individuales = cursor.fetchall()
 
-            # ❌ Obtener todos los clientes que fueron SALTADOS hoy por el cobrador
             cursor.execute(
                 """
                 SELECT id AS cliente_id, nombre, saltado_hoy
                 FROM clientes
-                WHERE ruta_id = %s AND fecha_gestion = %s AND estado = 'Activo' AND id NOT IN (
-                    SELECT DISTINCT cliente_id FROM pagos WHERE fecha_pago_real = %s
+                WHERE ruta_id = %s AND LEFT(COALESCE(fecha_gestion::text, ''), 10) = %s AND estado = 'Activo' AND id NOT IN (
+                    SELECT DISTINCT cliente_id FROM pagos WHERE LEFT(COALESCE(fecha_pago_real::text, ''), 10) = %s AND valor_pagado > 0
                 )
                 """, (rid, hoy_str, hoy_str)
             )
@@ -8454,10 +8445,6 @@ def api_gps_reportar():
     conn = get_db()
     try:
         with conn.cursor() as cursor:
-            cursor.execute("ALTER TABLE rutas ADD COLUMN IF NOT EXISTS latitud_actual TEXT")
-            cursor.execute("ALTER TABLE rutas ADD COLUMN IF NOT EXISTS longitud_actual TEXT")
-            cursor.execute("ALTER TABLE rutas ADD COLUMN IF NOT EXISTS ultima_ubicacion TEXT")
-            cursor.execute("ALTER TABLE rutas ADD COLUMN IF NOT EXISTS gps_habilitado INTEGER DEFAULT 1")
 
             cursor.execute("SELECT COALESCE(gps_habilitado, 1) AS gps FROM rutas WHERE id = %s", (rid,))
             row_g = cursor.fetchone()
@@ -8465,7 +8452,7 @@ def api_gps_reportar():
             if gps_on == 0:
                 return jsonify({"status": "disabled"})
 
-            hora_ec = (datetime.utcnow() - timedelta(hours=5)).strftime("%d/%m/%Y %H:%M")
+            hora_ec = ahora_local().strftime("%d/%m/%Y %H:%M")
             cursor.execute(
                 "UPDATE rutas SET latitud_actual = %s, longitud_actual = %s, ultima_ubicacion = %s WHERE id = %s",
                 (lat, lon, hora_ec, rid)
