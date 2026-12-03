@@ -288,6 +288,14 @@ def _verify_password(stored_value, supplied_value):
             return False
     return hmac.compare_digest(stored_value, supplied_value)
 
+def _licencia_vencida(fecha_venc):
+    fv = str(fecha_venc or "").strip()[:10]
+    if len(fv) != 10:
+        return False
+    try:
+        return date.fromisoformat(fv) < date.today()
+    except ValueError:
+        return False
 
 def _set_tenant_context(conn, empresa_id, ruta_id=None):
     """Configura el contexto RLS en una sola consulta y lo confirma."""
@@ -460,12 +468,14 @@ def avanta_cobrador_request_context():
                 if necesita_validar:
                     with conn.cursor() as cur:
                         cur.execute("""
-                            SELECT r.id, r.estado, COALESCE(e.estado, 'Suspendida') AS empresa_estado
+                            SELECT r.id, r.estado,
+                                   COALESCE(e.estado, 'Suspendida') AS empresa_estado,
+                                   COALESCE(e.fecha_vencimiento, '') AS empresa_vence
                               FROM rutas r LEFT JOIN empresas e ON e.id = COALESCE(r.empresa_id, 1)
                              WHERE r.id = %s AND COALESCE(r.empresa_id, 1) = %s
                         """, (rid, emp_id))
                         row = cur.fetchone()
-                    if not row or str(row["estado"] or "").lower() != "activa" or str(row["empresa_estado"] or "").lower() != "activa":
+                    if not row or str(row["estado"] or "").lower() != "activa" or str(row["empresa_estado"] or "").lower() != "activa" or _licencia_vencida(row["empresa_vence"]):
                         session.clear()
                         return redirect("/login")
                     session["_auth_check_ts"] = ahora_ts
@@ -4952,7 +4962,8 @@ def login_route():
                 cursor.execute("""
                     SELECT r.id, r.nombre, r.usuario_cobrador, r.clave_cobrador, r.estado, r.gps_habilitado,
                         COALESCE(r.empresa_id, 1) AS empresa_id,
-                        COALESCE(e.estado, 'Activa') AS empresa_estado
+                        COALESCE(e.estado, 'Activa') AS empresa_estado,
+                        COALESCE(e.fecha_vencimiento, '') AS empresa_vence
                     FROM rutas r
                     LEFT JOIN empresas e ON COALESCE(r.empresa_id, 1) = e.id
                     WHERE LOWER(r.usuario_cobrador) = LOWER(%s)
@@ -4971,6 +4982,8 @@ def login_route():
 
                     if emp_est != "activa":
                         error_msg = "El servicio de esta empresa está suspendido. Contacta al Administrador."
+                    elif _licencia_vencida(r_dict.get("empresa_vence")):
+                        error_msg = "La licencia de esta empresa ha vencido. Contacta al Administrador."
                     elif estado_ruta != "Activa":
                         error_msg = "Esta ruta se encuentra suspendida por el Administrador."
                     elif not _verify_password(clv_ruta, clave_ingresada):
