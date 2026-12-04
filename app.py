@@ -2785,7 +2785,10 @@ const avantaVistaCache = new Map();
 let rutaActualAvanta = window.location.pathname + window.location.search;
 
 function limpiarCacheVistas() {
-    avantaVistaCache.clear();
+    const fijas = new Set(['/nuevo', '/menu/perfil', '/menu/bluetooth', '/menu/configuracion']);
+    for (const key of avantaVistaCache.keys()) {
+        if (!fijas.has(key)) avantaVistaCache.delete(key);
+    }
 }
 
 function precargarVista(url) {
@@ -5030,10 +5033,24 @@ function reportarUbicacionCobrador() {
 document.addEventListener('click', function() {
     if (!gpsIniciado) reportarUbicacionCobrador();
 });
+
 window.addEventListener('load', function() {
     reportarUbicacionCobrador();
     setInterval(reportarUbicacionCobrador, 60000);
     if (document.getElementById('chkPendientes')) aplicarFiltrosDashboard();
+
+    // Guarda la vista actual en memoria para que "Volver" sea instantáneo
+    const mc = document.getElementById('mainContent');
+    if (mc && typeof avantaVistaCache !== 'undefined') {
+        avantaVistaCache.set(window.location.pathname + window.location.search, mc.innerHTML);
+    }
+
+    // Precarga en silencio las pantallas más usadas 600ms después de abrir
+    setTimeout(function() {
+        if (typeof precargarVista === 'function') {
+            ['/nuevo', '/menu/clientes', '/menu/balance', '/menu/ruta_orden', '/menu/perfil'].forEach(precargarVista);
+        }
+    }, 600);
 });
 
 </script>
