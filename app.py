@@ -2789,6 +2789,13 @@ function limpiarCacheVistas() {
     for (const key of avantaVistaCache.keys()) {
         if (!fijas.has(key)) avantaVistaCache.delete(key);
     }
+    // Re-precarga silenciosa para que sigan abriendo en 0 ms tras cobrar
+    setTimeout(function() {
+        if (typeof precargarVista === 'function') {
+            precargarVista('/menu/balance');
+            precargarVista('/menu/clientes');
+        }
+    }, 300);
 }
 
 function precargarVista(url) {
@@ -5039,18 +5046,27 @@ window.addEventListener('load', function() {
     setInterval(reportarUbicacionCobrador, 60000);
     if (document.getElementById('chkPendientes')) aplicarFiltrosDashboard();
 
-    // Guarda la vista actual en memoria para que "Volver" sea instantáneo
     const mc = document.getElementById('mainContent');
     if (mc && typeof avantaVistaCache !== 'undefined') {
         avantaVistaCache.set(window.location.pathname + window.location.search, mc.innerHTML);
     }
 
-    // Precarga en silencio las pantallas más usadas 600ms después de abrir
+    // Precarga en silencio TODAS las pantallas del menú desde el inicio
     setTimeout(function() {
         if (typeof precargarVista === 'function') {
-            ['/nuevo', '/menu/clientes', '/menu/balance', '/menu/ruta_orden', '/menu/perfil'].forEach(precargarVista);
+            [
+                '/nuevo',
+                '/menu/clientes',
+                '/menu/balance',
+                '/menu/ruta_orden',
+                '/menu/perfil',
+                '/menu/agregar_lista',
+                '/menu/salvar_datos',
+                '/menu/bluetooth',
+                '/menu/configuracion'
+            ].forEach(precargarVista);
         }
-    }, 600);
+    }, 200);
 });
 
 </script>
