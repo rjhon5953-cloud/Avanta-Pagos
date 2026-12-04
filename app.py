@@ -3323,7 +3323,7 @@ let fotoListaParaEnviar = false;
 function procesarPagoAPI(clienteId, numCuota, monto) {
     const zonaUsuario = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const ahoraDispositivo = new Date();
-    
+
     const dia = String(ahoraDispositivo.getDate()).padStart(2, '0');
     const mes = String(ahoraDispositivo.getMonth() + 1).padStart(2, '0');
     const anio = ahoraDispositivo.getFullYear();
@@ -3331,7 +3331,6 @@ function procesarPagoAPI(clienteId, numCuota, monto) {
     const minutes = String(ahoraDispositivo.getMinutes()).padStart(2, '0');
     const horaLocalFormateada = `${dia}/${mes}/${anio} ${horas}:${minutes}`;
 
-    // ⚡ FIJADO: Ahora sí le pasamos de forma real la variable 'diasMoraGlobalTemporal' a la ruta de Python
     const metodoPago = (document.getElementById('gpMetodoPago')?.value || 'efectivo').toLowerCase();
 
     fetch('/api/marcar_pago/' + clienteId + '/' + numCuota, {
@@ -3345,30 +3344,37 @@ function procesarPagoAPI(clienteId, numCuota, monto) {
             metodo_pago: metodoPago
         })
     })
-        .then(data => {
-            if (data.status === 'ok') {
-                limpiarCacheVistas();
-                const card = document.getElementById('cliente-card-' + clienteId);
-                if (card) {
-                    card.setAttribute('data-estado', 'pago');
-                    card.style.setProperty('border-left', '6px solid #16a34a', 'important');
-                    if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
-                }
-                // Preparamos el dashboard actualizado mientras el cobrador ve/envía el ticket
-                fetch('/', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                    .then(r => r.text())
-                    .then(html => avantaVistaCache.set('/', html))
-                    .catch(() => {});
+    .then(res => res.json())
+    .then(data => {
+        if (data && data.status === 'ok') {
+            if (typeof limpiarCacheVistas === 'function') limpiarCacheVistas();
 
-                if (data.ticket_pago && typeof mostrarTicketAvanta === 'function') {
-                    mostrarTicketAvanta(data.ticket_pago);
-                } else {
-                    navegarRuta('/', false, true);
-                }
-            } else {
-                mostrarAvisoAvanta('Pago no procesado', data.message || 'No se pudo procesar el pago.', 'error');
+            const card = document.getElementById('cliente-card-' + clienteId);
+            if (card) {
+                card.setAttribute('data-estado', 'pago');
+                card.style.setProperty('border-left', '6px solid #16a34a', 'important');
+                if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
             }
-        });
+
+            fetch('/', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => r.text())
+                .then(html => {
+                    if (typeof avantaVistaCache !== 'undefined') avantaVistaCache.set('/', html);
+                })
+                .catch(() => {});
+
+            if (data.ticket_pago && typeof mostrarTicketAvanta === 'function') {
+                mostrarTicketAvanta(data.ticket_pago);
+            } else {
+                navegarRuta('/', false, true);
+            }
+        } else {
+            mostrarAvisoAvanta('Pago no procesado', (data && data.message) ? data.message : 'No se pudo procesar el pago.', 'error');
+        }
+    })
+    .catch(err => {
+        mostrarAvisoAvanta('Error de Conexión', String(err), 'error');
+    });
 }
 
 function ejecutarNoPago(clienteId, prevTipo = '', prevIds = '') {
