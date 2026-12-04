@@ -2262,6 +2262,9 @@ HTML_TEMPLATE = """
         html {
             background-color: #0f2b5c;
         }
+        body {
+            min-height: 100vh;
+        }
     </style>
 </head>
 <body>
