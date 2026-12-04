@@ -8737,8 +8737,18 @@ def pwa_sw():
 
 @app.route("/.well-known/assetlinks.json")
 def pwa_assetlinks():
-    # Aquí pegarás el JSON que te entregará PWABuilder
-    data = []
+    data = [
+        {
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "android_app",
+                "package_name": "com.avantapagos.app",
+                "sha256_cert_fingerprints": [
+                    "04:C2:3D:00:D9:14:17:79:2D:E2:B3:40:20:EE:E4:5D:CA:D1:0E:22:1C:77:37:DA:46:D7:9F:1C:AB:58:CB:96"
+                ]
+            }
+        }
+    ]
     return jsonify(data)
 
 @app.route("/ping")
