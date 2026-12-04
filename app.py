@@ -186,17 +186,29 @@ db_pool = SimpleConnectionPool(
     keepalives_count=5
 )
 
+import time
+_ultimo_uso_db = 0
+
 def get_db():
-    """Obtiene una conexión viva del pool y reconecta automáticamente si Neon cerró el SSL."""
+    """Obtiene una conexión viva del pool sin retrasar clics seguidos."""
+    global _ultimo_uso_db
     if 'db_conn' in g and not g.db_conn.closed:
         return g.db_conn
+
+    ahora = time.time()
+    necesita_ping = (ahora - _ultimo_uso_db) > 45
 
     for _ in range(3):
         conn = db_pool.getconn()
         if not conn.closed:
+            if not necesita_ping:
+                _ultimo_uso_db = ahora
+                g.db_conn = conn
+                return g.db_conn
             try:
                 with conn.cursor() as test_cur:
                     test_cur.execute("SELECT 1")
+                _ultimo_uso_db = ahora
                 g.db_conn = conn
                 return g.db_conn
             except (psycopg2.OperationalError, psycopg2.InterfaceError):
@@ -214,6 +226,7 @@ def get_db():
         keepalives_interval=10,
         keepalives_count=5
     )
+    _ultimo_uso_db = ahora
     g.db_conn = conn
     return g.db_conn
 
@@ -455,6 +468,9 @@ def avanta_security_headers(response):
 
 @app.before_request
 def avanta_cobrador_request_context():
+    rutas_libres = ("/logout", "/login", "/ping", "/sw.js", "/manifest.json", "/descargar")
+    if request.path.startswith("/static/") or request.path.startswith("/.well-known/") or request.path in rutas_libres:
+        return
     if not _same_origin_request():
         return jsonify({"status": "error", "message": "Solicitud rechazada: origen no válido."}), 403
     if session.get("autenticado"):
@@ -788,6 +804,9 @@ LOGIN_HTML = """
         button, a, .navbar, .drawer {
             user-select: none;
             -webkit-user-select: none;
+        }
+        html {
+            background-color: #0f2b5c;
         }
     </style>
 </head>
@@ -2239,6 +2258,9 @@ HTML_TEMPLATE = """
         button, a, .navbar, .drawer {
             user-select: none;
             -webkit-user-select: none;
+        }
+        html {
+            background-color: #0f2b5c;
         }
     </style>
 </head>
@@ -5128,9 +5150,9 @@ def login_route():
     caja_clase = "caja-abierta"
     caja_abierta_bool = True
 
-    conn = get_db()
     try:
         if request.method == "POST":
+            conn = get_db()
             usuario_ingresado = request.form.get("usuario", "").strip()
             clave_ingresada = request.form.get("clave", "").strip()
             usuario_def = usuario_ingresado
