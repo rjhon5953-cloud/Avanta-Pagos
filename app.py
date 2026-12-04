@@ -187,22 +187,19 @@ db_pool = SimpleConnectionPool(
 )
 
 def get_db():
-    """Obtiene una conexión viva del pool descartando conexiones cerradas por Neon."""
+    """Obtiene una conexión viva del pool sin gastar un round-trip extra por petición."""
     if 'db_conn' in g and not g.db_conn.closed:
         return g.db_conn
 
     for _ in range(3):
         conn = db_pool.getconn()
-        try:
-            with conn.cursor() as cur:
-                cur.execute("SELECT 1")
+        if not conn.closed:
             g.db_conn = conn
             return g.db_conn
+        try:
+            db_pool.putconn(conn, close=True)
         except Exception:
-            try:
-                db_pool.putconn(conn, close=True)
-            except Exception:
-                pass
+            pass
 
     conn = psycopg2.connect(DATABASE_URL, cursor_factory=DictCursor)
     g.db_conn = conn
@@ -481,7 +478,7 @@ def avanta_cobrador_request_context():
                     session["_auth_check_ts"] = ahora_ts
                 _set_tenant_context(conn, emp_id, rid)
                 break
-            except psycopg2.OperationalError:
+            except (psycopg2.OperationalError, psycopg2.InterfaceError):
                 try:
                     g.pop("db_conn", None)
                     db_pool.putconn(conn, close=True)
@@ -2784,9 +2781,32 @@ HTML_TEMPLATE = """
 </div>
 
 <script>
+const avantaVistaCache = new Map();
+let rutaActualAvanta = window.location.pathname + window.location.search;
+
+function limpiarCacheVistas() {
+    avantaVistaCache.clear();
+}
+
+function precargarVista(url) {
+    if (avantaVistaCache.has(url)) return;
+    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(r => r.ok ? r.text() : null)
+        .then(html => { if (html) avantaVistaCache.set(url, html); })
+        .catch(() => {});
+}
+
 function toggleDrawer() {
-    document.getElementById('drawer').classList.toggle('active');
-    document.getElementById('drawerOverlay').classList.toggle('active');
+    const drawer = document.getElementById('drawer');
+    const overlay = document.getElementById('drawerOverlay');
+    const abriendo = !drawer.classList.contains('active');
+    drawer.classList.toggle('active');
+    overlay.classList.toggle('active');
+    // Mientras el cobrador mira el menú, precargamos las 2 secciones más usadas
+    if (abriendo) {
+        precargarVista('/menu/clientes');
+        precargarVista('/menu/balance');
+    }
 }
 
 function mostrarConfirmacionAvanta(titulo, mensaje, onConfirm) {
@@ -2890,37 +2910,58 @@ function actualizarCabeceraAvanta(url) {
     }
 }
 
-function navegarRuta(url, saltarHistorial = false) {
+function navegarRuta(url, saltarHistorial = false, forzarRed = false) {
     if (document.getElementById('drawerOverlay').classList.contains('active')) toggleDrawer();
     const mc = document.getElementById('mainContent');
     if (!mc) { window.location.href = url; return; }
+
+    rutaActualAvanta = url;
+
+    const pintarVista = (html) => {
+        mc.innerHTML = html;
+        if (!saltarHistorial && window.location.pathname + window.location.search !== url) {
+            window.history.pushState({ url: url }, '', url);
+        }
+        actualizarCabeceraAvanta(url);
+        if (url === '/' && typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+
+    // 1. Si ya está en caché, la mostramos en 0 ms (instantáneo)
+    const teniaCache = !forzarRed && avantaVistaCache.has(url);
+    if (teniaCache) {
+        pintarVista(avantaVistaCache.get(url));
+    }
 
     let bar = document.getElementById('avantaTopLoader');
     if (!bar) {
         bar = document.createElement('div');
         bar.id = 'avantaTopLoader';
-        bar.style.cssText = 'position:fixed;top:0;left:0;height:3px;width:0%;background:#38bdf8;z-index:99999;transition:width 0.35s ease, opacity 0.2s ease;';
+        bar.style.cssText = 'position:fixed;top:0;left:0;height:3px;width:0%;background:#38bdf8;z-index:99999;transition:width 0.25s ease, opacity 0.2s ease;';
         document.body.appendChild(bar);
     }
-    bar.style.opacity = '1';
-    bar.style.width = '75%';
+    if (!teniaCache) {
+        bar.style.opacity = '1';
+        bar.style.width = '75%';
+    }
 
+    // 2. Actualizamos en segundo plano con datos frescos de Neon
     fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then(res => res.text())
         .then(html => {
-            bar.style.width = '100%';
-            mc.innerHTML = html;
-            if (!saltarHistorial && window.location.pathname + window.location.search !== url) {
-                window.history.pushState({ url: url }, '', url);
+            avantaVistaCache.set(url, html);
+            if (rutaActualAvanta === url) {
+                const hayFocoInput = document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+                if (!teniaCache || !hayFocoInput) {
+                    pintarVista(html);
+                }
             }
-            actualizarCabeceraAvanta(url);
-            if (url === '/' && typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
-            window.scrollTo({ top: 0, behavior: 'instant' });
-            setTimeout(() => { bar.style.opacity = '0'; bar.style.width = '0%'; }, 180);
+            bar.style.width = '100%';
+            setTimeout(() => { bar.style.opacity = '0'; bar.style.width = '0%'; }, 150);
         })
         .catch(() => {
             bar.style.opacity = '0';
-            window.location.href = url;
+            if (!teniaCache) window.location.href = url;
         });
 }
 
@@ -3304,13 +3345,25 @@ function procesarPagoAPI(clienteId, numCuota, monto) {
             metodo_pago: metodoPago
         })
     })
-        .then(res => res.json())
-                .then(data => {
+        .then(data => {
             if (data.status === 'ok') {
+                limpiarCacheVistas();
+                const card = document.getElementById('cliente-card-' + clienteId);
+                if (card) {
+                    card.setAttribute('data-estado', 'pago');
+                    card.style.setProperty('border-left', '6px solid #16a34a', 'important');
+                    if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+                }
+                // Preparamos el dashboard actualizado mientras el cobrador ve/envía el ticket
+                fetch('/', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(r => r.text())
+                    .then(html => avantaVistaCache.set('/', html))
+                    .catch(() => {});
+
                 if (data.ticket_pago && typeof mostrarTicketAvanta === 'function') {
                     mostrarTicketAvanta(data.ticket_pago);
                 } else {
-                    window.location.href = '/';
+                    navegarRuta('/', false, true);
                 }
             } else {
                 mostrarAvisoAvanta('Pago no procesado', data.message || 'No se pudo procesar el pago.', 'error');
@@ -3376,30 +3429,64 @@ async function confirmarNoPagoGestor() {
     const clienteId = document.getElementById('gnpClienteId').value;
     if (!clienteId) return;
     cerrarGestorPantallas();
-    if (gestionPreviaTipo === 'pago' && gestionPreviaIds) {
-        await fetch('/api/revertir_gestion/pago/' + gestionPreviaIds, { method: 'POST' }).catch(() => {});
+
+    // Actualización optimista inmediata (0 ms)
+    const card = document.getElementById('cliente-card-' + clienteId);
+    const estadoPrevio = card ? card.getAttribute('data-estado') : 'pendiente';
+    if (card) {
+        card.setAttribute('data-estado', 'no_pago');
+        card.style.setProperty('border-left', '6px solid #ef4444', 'important');
+        if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
     }
+
+    const prevTipo = gestionPreviaTipo;
+    const prevIds = gestionPreviaIds;
     gestionPreviaTipo = '';
     gestionPreviaIds = '';
+
+    if (prevTipo === 'pago' && prevIds) {
+        await fetch('/api/revertir_gestion/pago/' + prevIds, { method: 'POST' }).catch(() => {});
+    }
+
     const razonNp = document.getElementById('gnpRazonSeleccionada')?.value || 'CLIENTE SIN DINERO';
     const comentariosNp = (document.getElementById('gnpComentarios')?.value || '').trim();
 
     fetch('/api/marcar_no_pago/' + clienteId, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            razon: razonNp,
-            comentarios: comentariosNp
-        })
+        body: JSON.stringify({ razon: razonNp, comentarios: comentariosNp })
     })
         .then(res => res.json())
         .then(data => {
             if (data.status === 'ok') {
-                window.location.reload();
+                limpiarCacheVistas();
+                // Refresco silencioso del dashboard en segundo plano para cuadrar KPIs y barra
+                fetch('/', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(r => r.text())
+                    .then(html => {
+                        avantaVistaCache.set('/', html);
+                        const hayFoco = document.activeElement && document.activeElement.id === 'searchInput';
+                        if (window.location.pathname === '/' && !hayFoco) {
+                            document.getElementById('mainContent').innerHTML = html;
+                            if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+                        }
+                    }).catch(() => {});
             } else {
+                // Si falló, restauramos la tarjeta
+                if (card) {
+                    card.setAttribute('data-estado', estadoPrevio);
+                    if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+                }
                 mostrarAvisoAvanta('Error en No Pago', 'Error al registrar no pago: ' + (data.message || ''), 'error');
             }
-        }).catch(err => mostrarAvisoAvanta('Error de Conexión', 'Error al procesar el salto: ' + err, 'error'));
+        })
+        .catch(err => {
+            if (card) {
+                card.setAttribute('data-estado', estadoPrevio);
+                if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+            }
+            mostrarAvisoAvanta('Error de Conexión', 'Error al procesar el salto: ' + err, 'error');
+        });
 }
 
 function guardarGpsExpediente(clienteId, btn) {
@@ -3886,7 +3973,13 @@ function cerrarTicketAvantaYVolver() {
     const modal = document.getElementById('modalTicketAvanta');
     if (modal) modal.style.display = 'none';
     if (!document.getElementById('datosTicketExpediente')) {
-        window.location.href = '/';
+        if (avantaVistaCache.has('/')) {
+            document.getElementById('mainContent').innerHTML = avantaVistaCache.get('/');
+            actualizarCabeceraAvanta('/');
+            if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+        } else {
+            navegarRuta('/', false, true);
+        }
     }
 }
 
