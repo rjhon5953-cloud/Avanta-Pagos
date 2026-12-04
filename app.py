@@ -8766,10 +8766,91 @@ def pwa_manifest():
 @app.route("/sw.js")
 def pwa_sw():
     js = """
-    self.addEventListener('install', () => self.skipWaiting());
-    self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-    self.addEventListener('fetch', () => {});
-    """
+const CACHE_NAME = 'avanta-v1';
+const ASSETS_INICIALES = [
+  '/login',
+  '/static/icon-192.png',
+  '/static/icon-512.png'
+];
+
+const PANTALLA_OFFLINE = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AVANTA PAGOS</title>
+  <style>
+    body {
+      margin: 0; min-height: 100vh; background: #0f2b5c; color: #fff;
+      font-family: system-ui, sans-serif; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }
+    img { width: 96px; height: 96px; border-radius: 22px; margin-bottom: 18px; }
+    h2 { margin: 0 0 8px; font-size: 20px; }
+    p { margin: 0 0 22px; color: #cbd5e1; font-size: 14px; max-width: 280px; }
+    button {
+      background: #2563eb; color: #fff; border: none; padding: 13px 26px;
+      border-radius: 12px; font-weight: 700; font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <img src="/static/icon-192.png" alt="AVANTA PAGOS">
+  <h2>Sin conexión a internet</h2>
+  <p>Verifica tus datos móviles o Wi-Fi para sincronizar tu ruta.</p>
+  <button onclick="location.reload()">Reintentar</button>
+</body>
+</html>`;
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_INICIALES))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+
+  // Navegación de páginas: intenta red, guarda copia en caché; si falla, usa caché o pantalla AVANTA offline
+  if (e.request.mode === 'navigate') {
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copia = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(e.request, copia));
+          }
+          return res;
+        })
+        .catch(async () => {
+          const cached = await caches.match(e.request);
+          if (cached) return cached;
+          const loginCached = await caches.match('/login');
+          if (loginCached) return loginCached;
+          return new Response(PANTALLA_OFFLINE, {
+            headers: { 'Content-Type': 'text/html; charset=utf-8' }
+          });
+        })
+    );
+    return;
+  }
+
+  // Íconos y estáticos: responde al instante desde caché
+  e.respondWith(
+    caches.match(e.request).then((cached) => cached || fetch(e.request))
+  );
+});
+"""
     return app.response_class(js, mimetype="application/javascript")
 
 @app.route("/.well-known/assetlinks.json")
