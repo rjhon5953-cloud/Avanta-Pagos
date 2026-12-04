@@ -7598,8 +7598,13 @@ def api_marcar_pago(cliente_id, num_cuota):
                 
             conn.commit()
     except Exception as e:
-        conn.rollback()
-        return jsonify({"status": "error", "message": str(e)}), 500
+        import traceback
+        traceback.print_exc()
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        return jsonify({"status": "error", "message": f"{type(e).__name__}: {str(e) or 'Sin detalle'}"}), 500
     finally:
         pass
 
