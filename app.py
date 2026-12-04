@@ -728,6 +728,12 @@ LOGIN_HTML = """
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Avanta Pagos - Acceso</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/static/icon-192.png">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    <meta name="theme-color" content="#0f2b5c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <style>
         @keyframes avantaSpin { to { transform: rotate(360deg); } }
         .avanta-spinner { width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,0.35); border-top-color: #ffffff; border-radius: 50%; display: inline-block; animation: avantaSpin 0.7s linear infinite; flex-shrink: 0; }
@@ -762,6 +768,15 @@ LOGIN_HTML = """
 
         .version-text { color: #64748b; font-size: 11px; font-weight: 600; margin-top: 18px; }
         .error-msg { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.5); color: #fca5a5; padding: 10px 12px; border-radius: 11px; font-size: 12px; margin-bottom: 15px; font-weight: 700; text-align: left; }
+        html, body {
+            overscroll-behavior-y: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+        button, a, .navbar, .drawer {
+            user-select: none;
+            -webkit-user-select: none;
+        }
     </style>
 </head>
 <body>
@@ -2127,6 +2142,12 @@ HTML_TEMPLATE = """
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
         <title>AVANTA PAGOS v1.3</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/static/icon-192.png">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    <meta name="theme-color" content="#0f2b5c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <!-- 🌐 FIJADO: Enlaces CDN oficiales para renderizar la tipografía y los iconos vectoriales de la captura -->
     <style>
         @keyframes avantaSpin { to { transform: rotate(360deg); } }
@@ -2197,6 +2218,15 @@ HTML_TEMPLATE = """
             body * { visibility: hidden; }
             #ticketPrint, #ticketPrint * { visibility: visible; }
             #ticketPrint { position: absolute; left: 0; top: 0; width: 58mm; font-family: monospace; font-size: 11px; }
+        }
+        html, body {
+            overscroll-behavior-y: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+        button, a, .navbar, .drawer {
+            user-select: none;
+            -webkit-user-select: none;
         }
     </style>
 </head>
@@ -5042,6 +5072,9 @@ document.addEventListener('click', function() {
 });
 
 window.addEventListener('load', function() {
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
     reportarUbicacionCobrador();
     setInterval(reportarUbicacionCobrador, 60000);
     if (document.getElementById('chkPendientes')) aplicarFiltrosDashboard();
@@ -8662,6 +8695,51 @@ def api_gps_reportar():
     except Exception as e:
         print(f"Error GPS reportar: {e}")
         return jsonify({"status": "error", "msg": str(e)}), 500
+
+@app.route("/manifest.json")
+def pwa_manifest():
+    manifest = {
+        "id": "/",
+        "name": "AVANTA PAGOS",
+        "short_name": "Avanta Pagos",
+        "description": "Sistema Pro de Gestión de Cobros en Ruta",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "orientation": "portrait",
+        "background_color": "#0f2b5c",
+        "theme_color": "#0f2b5c",
+        "icons": [
+            {
+                "src": "/static/icon-192.png",
+                "sizes": "192x192",
+                "type": "image/png",
+                "purpose": "any maskable"
+            },
+            {
+                "src": "/static/icon-512.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any maskable"
+            }
+        ]
+    }
+    return jsonify(manifest)
+
+@app.route("/sw.js")
+def pwa_sw():
+    js = """
+    self.addEventListener('install', () => self.skipWaiting());
+    self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+    self.addEventListener('fetch', () => {});
+    """
+    return app.response_class(js, mimetype="application/javascript")
+
+@app.route("/.well-known/assetlinks.json")
+def pwa_assetlinks():
+    # Aquí pegarás el JSON que te entregará PWABuilder
+    data = []
+    return jsonify(data)
 
 @app.route("/ping")
 def ping_keep_alive():
