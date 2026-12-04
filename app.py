@@ -187,21 +187,33 @@ db_pool = SimpleConnectionPool(
 )
 
 def get_db():
-    """Obtiene una conexión viva del pool sin gastar un round-trip extra por petición."""
+    """Obtiene una conexión viva del pool y reconecta automáticamente si Neon cerró el SSL."""
     if 'db_conn' in g and not g.db_conn.closed:
         return g.db_conn
 
     for _ in range(3):
         conn = db_pool.getconn()
         if not conn.closed:
-            g.db_conn = conn
-            return g.db_conn
+            try:
+                with conn.cursor() as test_cur:
+                    test_cur.execute("SELECT 1")
+                g.db_conn = conn
+                return g.db_conn
+            except (psycopg2.OperationalError, psycopg2.InterfaceError):
+                pass
         try:
             db_pool.putconn(conn, close=True)
         except Exception:
             pass
 
-    conn = psycopg2.connect(DATABASE_URL, cursor_factory=DictCursor)
+    conn = psycopg2.connect(
+        DATABASE_URL,
+        cursor_factory=DictCursor,
+        keepalives=1,
+        keepalives_idle=30,
+        keepalives_interval=10,
+        keepalives_count=5
+    )
     g.db_conn = conn
     return g.db_conn
 
