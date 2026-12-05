@@ -3062,22 +3062,104 @@ window.addEventListener('popstate', function() {
     navegarRuta(rutaActual || '/', true);
 });
 
-function actualizarEstadoRedAvanta() {
-    let banner = document.getElementById('bannerOfflineAvanta');
-    if (!navigator.onLine) {
-        if (!banner) {
-            banner = document.createElement('div');
-            banner.id = 'bannerOfflineAvanta';
-            banner.style.cssText = 'position:fixed; top:0; left:0; right:0; background:#dc2626; color:#ffffff; text-align:center; padding:7px 12px; font-size:12px; font-weight:800; z-index:100000; box-shadow:0 2px 10px rgba(0,0,0,0.25); letter-spacing:0.2px;';
-            banner.innerText = 'Sin conexión a internet — Verifica tus datos móviles antes de cobrar';
-            document.body.appendChild(banner);
+const COLA_OFFLINE_KEY = 'avanta_cola_offline_v1';
+let sincronizandoOffline = false;
+
+function obtenerColaOffline() {
+    try { return JSON.parse(localStorage.getItem(COLA_OFFLINE_KEY) || '[]'); }
+    catch (e) { return []; }
+}
+
+function guardarColaOffline(cola) {
+    localStorage.setItem(COLA_OFFLINE_KEY, JSON.stringify(cola));
+    actualizarEstadoRedAvanta();
+}
+
+function encolarAccionOffline(item) {
+    const cola = obtenerColaOffline();
+    cola.push(item);
+    guardarColaOffline(cola);
+}
+
+async function sincronizarColaOffline() {
+    if (sincronizandoOffline || !navigator.onLine) return;
+    const cola = obtenerColaOffline();
+    if (cola.length === 0) return;
+
+    sincronizandoOffline = true;
+    actualizarEstadoRedAvanta();
+
+    const restantes = [];
+    let sincronizados = 0;
+
+    for (const item of cola) {
+        try {
+            const resp = await fetch(item.url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(item.payload)
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok && data.status === 'ok') {
+                sincronizados++;
+            } else if (resp.status >= 400 && resp.status < 500) {
+                // Error lógico (ej. ya pagado): no reintentar infinito
+                sincronizados++;
+            } else {
+                restantes.push(item);
+            }
+        } catch (e) {
+            restantes.push(item);
         }
-    } else if (banner) {
-        banner.remove();
+    }
+
+    sincronizandoOffline = false;
+    guardarColaOffline(restantes);
+
+    if (sincronizados > 0) {
+        if (typeof limpiarCacheVistas === 'function') limpiarCacheVistas();
+        if (window.location.pathname === '/' && typeof navegarRuta === 'function') {
+            navegarRuta('/', true, true);
+        }
     }
 }
+
+function actualizarEstadoRedAvanta() {
+    let banner = document.getElementById('bannerOfflineAvanta');
+    const pendientes = obtenerColaOffline().length;
+    const sinRed = !navigator.onLine;
+
+    if (!sinRed && pendientes === 0) {
+        if (banner) banner.remove();
+        return;
+    }
+
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'bannerOfflineAvanta';
+        banner.style.cssText = 'position:fixed; bottom:0; left:0; right:0; color:#ffffff; text-align:center; padding:9px 12px; font-size:12px; font-weight:800; z-index:100000; box-shadow:0 -2px 10px rgba(0,0,0,0.25); letter-spacing:0.2px;';
+        document.body.appendChild(banner);
+    }
+
+    if (sinRed) {
+        banner.style.background = '#dc2626';
+        banner.innerText = pendientes > 0
+            ? `Sin internet • ${pendientes} gestión(es) guardada(s) para sincronizar`
+            : 'Modo sin conexión — Puedes cobrar y se sincronizará al volver la señal';
+    } else if (sincronizandoOffline) {
+        banner.style.background = '#0284c7';
+        banner.innerText = `Sincronizando ${pendientes} gestión(es) con el servidor...`;
+    } else {
+        banner.style.background = '#d97706';
+        banner.innerHTML = `${pendientes} gestión(es) pendiente(s) de subir <button onclick="sincronizarColaOffline()" style="margin-left:8px; background:#fff; color:#b45309; border:none; padding:3px 9px; border-radius:6px; font-weight:800; font-size:11px;">Subir ahora</button>`;
+    }
+}
+
 window.addEventListener('offline', actualizarEstadoRedAvanta);
-window.addEventListener('online', actualizarEstadoRedAvanta);
+window.addEventListener('online', () => {
+    actualizarEstadoRedAvanta();
+    sincronizarColaOffline();
+});
 
 function verFichaCliente(id) {
     fetch('/api/cliente_info/' + id)
@@ -3415,26 +3497,64 @@ let fotoListaParaEnviar = false;
 function procesarPagoAPI(clienteId, numCuota, monto) {
     const zonaUsuario = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const ahoraDispositivo = new Date();
-
     const dia = String(ahoraDispositivo.getDate()).padStart(2, '0');
     const mes = String(ahoraDispositivo.getMonth() + 1).padStart(2, '0');
     const anio = ahoraDispositivo.getFullYear();
     const horas = String(ahoraDispositivo.getHours()).padStart(2, '0');
     const minutes = String(ahoraDispositivo.getMinutes()).padStart(2, '0');
     const horaLocalFormateada = `${dia}/${mes}/${anio} ${horas}:${minutes}`;
-
     const metodoPago = (document.getElementById('gpMetodoPago')?.value || 'efectivo').toLowerCase();
 
-    fetch('/api/marcar_pago/' + clienteId + '/' + numCuota, {
+    const urlPago = '/api/marcar_pago/' + clienteId + '/' + numCuota;
+    const payload = {
+        monto: monto,
+        hora_local: horaLocalFormateada,
+        zona_usuario: zonaUsuario,
+        dias_mora: diasMoraGlobalTemporal,
+        metodo_pago: metodoPago
+    };
+
+    const guardarPagoOffline = () => {
+        encolarAccionOffline({ tipo: 'pago', url: urlPago, payload: payload, clienteId: clienteId });
+
+        const card = document.getElementById('cliente-card-' + clienteId);
+        const nombreCli = card ? (card.getAttribute('data-nombre') || 'Cliente') : (document.getElementById('gpNombre')?.innerText || 'Cliente');
+        const saldoAnt = parseFloat(document.getElementById('gpSaldoActualNum')?.value || '0');
+        const saldoNuevo = Math.max(0, saldoAnt - parseFloat(monto || 0));
+
+        if (card) {
+            card.setAttribute('data-estado', 'pago');
+            card.style.setProperty('border-left', '6px solid #16a34a', 'important');
+            if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+        }
+
+        if (typeof mostrarTicketAvanta === 'function') {
+            mostrarTicketAvanta({
+                tipo: 'pago',
+                tipo_operacion: 'COMPROBANTE DE PAGO (OFFLINE)',
+                cliente: nombreCli,
+                telefono: 'Pendiente de sincronizar',
+                fecha_pago: horaLocalFormateada,
+                monto_cobrado: Number(monto).toFixed(2),
+                cuota_procesada: String(numCuota),
+                saldo_restante: saldoNuevo.toFixed(2),
+                tipo_alerta: 'ok',
+                titulo_estado: 'Pago guardado en el teléfono',
+                subtitulo_estado: 'Se sincronizará automáticamente al recuperar señal.',
+                pie_sistema: 'Sistema de Gestión de Cobros Avanta'
+            });
+        }
+    };
+
+    if (!navigator.onLine) {
+        guardarPagoOffline();
+        return;
+    }
+
+    fetch(urlPago, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            monto: monto,
-            hora_local: horaLocalFormateada,
-            zona_usuario: zonaUsuario,
-            dias_mora: diasMoraGlobalTemporal,
-            metodo_pago: metodoPago
-        })
+        body: JSON.stringify(payload)
     })
     .then(res => res.json())
     .then(data => {
@@ -3464,8 +3584,9 @@ function procesarPagoAPI(clienteId, numCuota, monto) {
             mostrarAvisoAvanta('Pago no procesado', (data && data.message) ? data.message : 'No se pudo procesar el pago.', 'error');
         }
     })
-    .catch(err => {
-        mostrarAvisoAvanta('Error de Conexión', String(err), 'error');
+    .catch(() => {
+        // Si se cayó la señal en medio del cobro, lo guardamos en cola offline
+        guardarPagoOffline();
     });
 }
 
@@ -3548,17 +3669,23 @@ async function confirmarNoPagoGestor() {
 
     const razonNp = document.getElementById('gnpRazonSeleccionada')?.value || 'CLIENTE SIN DINERO';
     const comentariosNp = (document.getElementById('gnpComentarios')?.value || '').trim();
+    const urlNoPago = '/api/marcar_no_pago/' + clienteId;
+    const payloadNp = { razon: razonNp, comentarios: comentariosNp };
 
-    fetch('/api/marcar_no_pago/' + clienteId, {
+    if (!navigator.onLine) {
+        encolarAccionOffline({ tipo: 'no_pago', url: urlNoPago, payload: payloadNp, clienteId: clienteId });
+        return;
+    }
+
+    fetch(urlNoPago, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ razon: razonNp, comentarios: comentariosNp })
+        body: JSON.stringify(payloadNp)
     })
         .then(res => res.json())
         .then(data => {
             if (data.status === 'ok') {
                 limpiarCacheVistas();
-                // Refresco silencioso del dashboard en segundo plano para cuadrar KPIs y barra
                 fetch('/', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                     .then(r => r.text())
                     .then(html => {
@@ -3570,7 +3697,6 @@ async function confirmarNoPagoGestor() {
                         }
                     }).catch(() => {});
             } else {
-                // Si falló, restauramos la tarjeta
                 if (card) {
                     card.setAttribute('data-estado', estadoPrevio);
                     if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
@@ -3578,12 +3704,8 @@ async function confirmarNoPagoGestor() {
                 mostrarAvisoAvanta('Error en No Pago', 'Error al registrar no pago: ' + (data.message || ''), 'error');
             }
         })
-        .catch(err => {
-            if (card) {
-                card.setAttribute('data-estado', estadoPrevio);
-                if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
-            }
-            mostrarAvisoAvanta('Error de Conexión', 'Error al procesar el salto: ' + err, 'error');
+        .catch(() => {
+            encolarAccionOffline({ tipo: 'no_pago', url: urlNoPago, payload: payloadNp, clienteId: clienteId });
         });
 }
 
@@ -5141,6 +5263,8 @@ window.addEventListener('load', function() {
     if (mc && typeof avantaVistaCache !== 'undefined') {
         avantaVistaCache.set(window.location.pathname + window.location.search, mc.innerHTML);
     }
+    actualizarEstadoRedAvanta();
+    sincronizarColaOffline();
 });
 
 </script>
