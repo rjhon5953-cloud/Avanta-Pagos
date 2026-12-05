@@ -1350,6 +1350,14 @@ CONTENIDO_HTML = """
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                         Abrir Ubicación en Google Maps
                     </button>
+                    <button type="button" onclick="guardarGpsExpediente({{ cliente.id }}, this)"
+                            style="width:100%; margin-top:8px; padding:11px; background:#eff6ff; color:#1d4ed8; border:1.5px solid #bfdbfe; border-radius:12px; font-weight:800; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        Actualizar GPS a Ubicación Actual
+                    </button>
                 {% else %}
                     <div style="padding:11px 12px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:12px; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:8px;">
                         <div style="display:flex; align-items:center; gap:7px;">
@@ -3080,8 +3088,36 @@ function navegarRuta(url, saltarHistorial = false, forzarRed = false) {
         });
 }
 
-window.addEventListener('popstate', function() {
+window.addEventListener('popstate', function(e) {
+    // 1. Si hay un gestor de pago / no pago abierto, solo lo cerramos
+    const modalPago = document.getElementById('vistaGestorPago');
+    const modalNoPago = document.getElementById('vistaGestorNoPago');
+    const modalFiltros = document.getElementById('modalFiltrosRuta');
+    const modalTicket = document.getElementById('modalTicketAvanta');
+
+    const estaVisible = (el) => el && window.getComputedStyle(el).display !== 'none';
+
+    if (estaVisible(modalPago) || estaVisible(modalNoPago)) {
+        if (typeof cerrarGestorPantallas === 'function') cerrarGestorPantallas();
+        return;
+    }
+    if (estaVisible(modalFiltros)) {
+        modalFiltros.style.display = 'none';
+        return;
+    }
+    if (estaVisible(modalTicket)) {
+        if (typeof cerrarTicketAvantaYVolver === 'function') cerrarTicketAvantaYVolver();
+        return;
+    }
+
+    // 2. Evitar regresar nunca al /login con el botón atrás
     const rutaActual = window.location.pathname + window.location.search;
+    if (rutaActual === '/login' || rutaActual.startsWith('/login?')) {
+        window.history.pushState({ url: '/' }, '', '/');
+        navegarRuta('/', true);
+        return;
+    }
+
     navegarRuta(rutaActual || '/', true);
 });
 
@@ -3469,6 +3505,7 @@ function abrirModalAbono(clienteId, numCuota, pendiente, valorCuota, diasMora = 
     setCuotasGP(1);
 
     document.getElementById('vistaGestorPago').style.display = 'flex';
+    window.history.pushState({ modalAvanta: true }, '', window.location.href);
 }
 
 function seleccionarTipoPagoGP(tipo) {
@@ -3752,6 +3789,7 @@ function ejecutarNoPago(clienteId, prevTipo = '', prevIds = '') {
     if (elCom) elCom.value = '';
 
     document.getElementById('vistaGestorNoPago').style.display = 'flex';
+    window.history.pushState({ modalAvanta: true }, '', window.location.href);
 }
 
 function seleccionarRazonNoPago(btn, razon) {
