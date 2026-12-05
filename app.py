@@ -6146,31 +6146,43 @@ def dashboard_principal():
 
                 <!-- FOTOS DE CÉDULA EN EL EDITOR -->
                 <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px; margin-bottom:11px;">
-                    <div style="font-size:11px; font-weight:800; color:#0f2b5c; margin-bottom:8px;">Fotos de Cédula (Toca para ver o cambiar)</div>
+                    <div style="font-size:11px; font-weight:800; color:#0f2b5c; margin-bottom:8px;">Fotos de Cédula (Cámara o Galería)</div>
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <label style="width:48px; height:48px; border-radius:10px; background:#e2e8f0; border:1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; flex-shrink:0;">
+                            <label title="Tomar foto" style="width:48px; height:48px; border-radius:10px; background:#e2e8f0; border:1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; flex-shrink:0;">
                                 <img id="prevEditCedFrente" src="" style="width:100%; height:100%; object-fit:cover; display:none;">
                                 <span id="phEditCedFrente" style="color:#475569; display:inline-flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
                                 <input type="file" accept="image/*" capture="environment" onchange="procesarFotoEditCred(this, 'Frente')" style="display:none;">
                             </label>
                             <div>
                                 <div style="font-size:11.5px; font-weight:800; color:#0f172a;">Frontal</div>
-                                <div onclick="const s=document.getElementById('prevEditCedFrente').src; if(s && s.startsWith('data:image')) verFotoAmpliada(s);"
-                                     style="font-size:10.5px; font-weight:700; color:#1d4ed8; cursor:pointer;">Ampliar</div>
+                                <div style="display:flex; align-items:center; gap:8px; margin-top:2px;">
+                                    <span onclick="const s=document.getElementById('prevEditCedFrente').src; if(s && s.startsWith('data:image')) verFotoAmpliada(s);"
+                                          style="font-size:10.5px; font-weight:700; color:#1d4ed8; cursor:pointer;">Ampliar</span>
+                                    <label style="font-size:10.5px; font-weight:800; color:#0f766e; background:#ccfbf1; padding:2px 7px; border-radius:6px; cursor:pointer;">
+                                        Galería
+                                        <input type="file" accept="image/*" onchange="procesarFotoEditCred(this, 'Frente')" style="display:none;">
+                                    </label>
+                                </div>
                             </div>
                         </div>
 
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <label style="width:48px; height:48px; border-radius:10px; background:#e2e8f0; border:1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; flex-shrink:0;">
+                            <label title="Tomar foto" style="width:48px; height:48px; border-radius:10px; background:#e2e8f0; border:1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; flex-shrink:0;">
                                 <img id="prevEditCedReverso" src="" style="width:100%; height:100%; object-fit:cover; display:none;">
                                 <span id="phEditCedReverso" style="color:#475569; display:inline-flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
                                 <input type="file" accept="image/*" capture="environment" onchange="procesarFotoEditCred(this, 'Reverso')" style="display:none;">
                             </label>
                             <div>
                                 <div style="font-size:11.5px; font-weight:800; color:#0f172a;">Reverso</div>
-                                <div onclick="const s=document.getElementById('prevEditCedReverso').src; if(s && s.startsWith('data:image')) verFotoAmpliada(s);"
-                                     style="font-size:10.5px; font-weight:700; color:#1d4ed8; cursor:pointer;">Ampliar</div>
+                                <div style="display:flex; align-items:center; gap:8px; margin-top:2px;">
+                                    <span onclick="const s=document.getElementById('prevEditCedReverso').src; if(s && s.startsWith('data:image')) verFotoAmpliada(s);"
+                                          style="font-size:10.5px; font-weight:700; color:#1d4ed8; cursor:pointer;">Ampliar</span>
+                                    <label style="font-size:10.5px; font-weight:800; color:#0f766e; background:#ccfbf1; padding:2px 7px; border-radius:6px; cursor:pointer;">
+                                        Galería
+                                        <input type="file" accept="image/*" onchange="procesarFotoEditCred(this, 'Reverso')" style="display:none;">
+                                    </label>
+                                </div>
                             </div>
                         </div>
                     </div>
