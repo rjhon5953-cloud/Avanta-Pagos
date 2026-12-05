@@ -3124,6 +3124,33 @@ async function sincronizarColaOffline() {
     }
 }
 
+function mostrarToastAvanta(mensaje, color = '#0f2b5c') {
+    const prev = document.getElementById('avantaToastOffline');
+    if (prev) prev.remove();
+    const toast = document.createElement('div');
+    toast.id = 'avantaToastOffline';
+    toast.style.cssText = `position:fixed; top:68px; left:50%; transform:translateX(-50%); background:${color}; color:#ffffff; padding:10px 16px; border-radius:12px; font-size:12.5px; font-weight:700; z-index:100001; box-shadow:0 8px 20px rgba(0,0,0,0.25); text-align:center; max-width:90%; transition:opacity 0.3s ease;`;
+    toast.innerText = mensaje;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+    }, 2000);
+}
+
+function aplicarColaOfflineAlDOM() {
+    const cola = obtenerColaOffline();
+    if (!cola.length) return;
+    cola.forEach(item => {
+        const card = document.getElementById('cliente-card-' + item.clienteId);
+        if (card) {
+            card.setAttribute('data-estado', item.tipo === 'pago' ? 'pago' : 'no_pago');
+            card.style.setProperty('border-left', item.tipo === 'pago' ? '6px solid #16a34a' : '6px solid #ef4444', 'important');
+        }
+    });
+    if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+}
+
 function actualizarEstadoRedAvanta() {
     let banner = document.getElementById('bannerOfflineAvanta');
     const pendientes = obtenerColaOffline().length;
@@ -3519,28 +3546,53 @@ function procesarPagoAPI(clienteId, numCuota, monto) {
 
         const card = document.getElementById('cliente-card-' + clienteId);
         const nombreCli = card ? (card.getAttribute('data-nombre') || 'Cliente') : (document.getElementById('gpNombre')?.innerText || 'Cliente');
+        const telCli = card ? (card.getAttribute('data-telefono') || 'N/A') : 'N/A';
         const saldoAnt = parseFloat(document.getElementById('gpSaldoActualNum')?.value || '0');
         const saldoNuevo = Math.max(0, saldoAnt - parseFloat(monto || 0));
+        const vCuota = parseFloat(document.getElementById('gpValorCuotaBase')?.value || '0');
+        const cuotasPagadas = vCuota > 0 ? Math.max(1, Math.floor(parseFloat(monto || 0) / vCuota)) : 1;
 
-        if (card) {
-            card.setAttribute('data-estado', 'pago');
-            card.style.setProperty('border-left', '6px solid #16a34a', 'important');
-            if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+        const diasRaw = parseInt((card?.getAttribute('data-dias') || '0').replace(/[^0-9]/g, ''), 10) || 0;
+        const esAdelanto = card?.getAttribute('data-es-adelanto') === '1';
+
+        let tipoAlerta = 'ok';
+        let tituloEstado = '¡Gracias por su puntualidad y pago!';
+        let subtituloEstado = 'Su cuenta se encuentra al día.';
+
+        if (saldoNuevo <= 0.01) {
+            tipoAlerta = 'ok';
+            tituloEstado = '¡Crédito cancelado en su totalidad!';
+            subtituloEstado = 'Gracias por su puntualidad y confianza.';
+        } else if (esAdelanto) {
+            const diasFav = diasRaw + Math.max(0, cuotasPagadas - 1);
+            tipoAlerta = 'adelanto';
+            tituloEstado = `Días Adelantados: ${diasFav} días a favor`;
+            subtituloEstado = '¡Excelente historial! Siga manteniendo su cuenta al día.';
+        } else if (diasRaw > 0) {
+            const nuevaMora = Math.max(0, diasRaw - cuotasPagadas);
+            if (nuevaMora > 0) {
+                tipoAlerta = 'mora';
+                tituloEstado = `Días de Atraso: ${nuevaMora} días en mora`;
+                subtituloEstado = 'Le solicitamos ponerse al día para evitar recargos o suspensión de su cupo.';
+            }
         }
+
+        aplicarColaOfflineAlDOM();
+        mostrarToastAvanta('Pago guardado en el teléfono • Se sincronizará al volver la señal', '#0f2b5c');
 
         if (typeof mostrarTicketAvanta === 'function') {
             mostrarTicketAvanta({
                 tipo: 'pago',
-                tipo_operacion: 'COMPROBANTE DE PAGO (OFFLINE)',
+                tipo_operacion: 'COMPROBANTE OFICIAL DE PAGO',
                 cliente: nombreCli,
-                telefono: 'Pendiente de sincronizar',
+                telefono: telCli,
                 fecha_pago: horaLocalFormateada,
                 monto_cobrado: Number(monto).toFixed(2),
                 cuota_procesada: String(numCuota),
                 saldo_restante: saldoNuevo.toFixed(2),
-                tipo_alerta: 'ok',
-                titulo_estado: 'Pago guardado en el teléfono',
-                subtitulo_estado: 'Se sincronizará automáticamente al recuperar señal.',
+                tipo_alerta: tipoAlerta,
+                titulo_estado: tituloEstado,
+                subtitulo_estado: subtituloEstado,
                 pie_sistema: 'Sistema de Gestión de Cobros Avanta'
             });
         }
@@ -3674,6 +3726,7 @@ async function confirmarNoPagoGestor() {
 
     if (!navigator.onLine) {
         encolarAccionOffline({ tipo: 'no_pago', url: urlNoPago, payload: payloadNp, clienteId: clienteId });
+        mostrarToastAvanta('No pago guardado • Se sincronizará al volver la señal', '#b45309');
         return;
     }
 
@@ -4203,6 +4256,7 @@ function cerrarTicketAvantaYVolver() {
             document.getElementById('mainContent').innerHTML = extraerContenidoAvanta(avantaVistaCache.get('/'));
             actualizarCabeceraAvanta('/');
             if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+            aplicarColaOfflineAlDOM();
         } else {
             navegarRuta('/', false, true);
         }
@@ -5264,6 +5318,7 @@ window.addEventListener('load', function() {
         avantaVistaCache.set(window.location.pathname + window.location.search, mc.innerHTML);
     }
     actualizarEstadoRedAvanta();
+    aplicarColaOfflineAlDOM();
     sincronizarColaOffline();
 });
 
