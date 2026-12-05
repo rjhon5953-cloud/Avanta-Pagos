@@ -4022,11 +4022,11 @@ function mostrarTicketAvanta(tk) {
         setDisplayPadre('tkDireccion', 'none');
         const elTel = document.getElementById('tkTelefono');
         if (elTel && elTel.parentElement) {
-            elTel.parentElement.innerHTML = '<b>WhatsApp:</b> <span>' + (tk.telefono || 'N/A') + '</span>';
+            elTel.parentElement.innerHTML = '<b>WhatsApp:</b> <span id="tkTelefono">' + (tk.telefono || 'N/A') + '</span>';
         }
         if (bloqueCond) {
             bloqueCond.innerHTML = `
-                <div><b>Fecha de Pago:</b> <span>${tk.fecha_pago || '-'}</span></div>
+                <div><b>Fecha de Pago:</b> <span>${tk.fecha_pago || '-'}</span><span id="tkCodigo" style="display:none;"></span></div>
                 <div style="font-size:15px; color:#16a34a; margin-top:4px;"><b>Monto Cobrado:</b> $${tk.monto_cobrado || '0.00'}</div>
                 <div><b>Cuota Procesada:</b> <span>${tk.cuota_procesada || '1'}</span></div>
                 <div style="font-size:16px; color:#0f172a; margin-top:3px;"><b>Saldo Restante:</b> $${tk.saldo_restante || '0.00'}</div>
@@ -4035,12 +4035,18 @@ function mostrarTicketAvanta(tk) {
         const colorAlerta = tk.tipo_alerta === 'mora' ? '#dc2626' : (tk.tipo_alerta === 'adelanto' ? '#0284c7' : '#16a34a');
         if (bloqueSaldo) {
             bloqueSaldo.innerHTML = `
-                <div style="font-size:13.5px; font-weight:900; color:${colorAlerta}; line-height:1.35;">${tk.titulo_estado || 'Gracias por su puntualidad y pago!'}</div>
+                <div style="font-size:13.5px; font-weight:900; color:${colorAlerta}; line-height:1.35;">${tk.titulo_estado || 'Gracias por su puntualidad y pago!'}<span id="tkSaldo" style="display:none;"></span></div>
                 <div style="font-size:11.5px; font-weight:700; color:#475569; margin-top:4px; line-height:1.35;">${tk.subtitulo_estado || ''}</div>
             `;
         }
         setTexto('tkFechaEmision', tk.pie_sistema || 'Sistema de Gestión de Cobros Avanta');
     } else {
+        setDisplayPadre('tkCedula', 'block');
+        setDisplayPadre('tkDireccion', 'block');
+        const elTel = document.getElementById('tkTelefono');
+        if (elTel && elTel.parentElement) {
+            elTel.parentElement.innerHTML = '<b>Tel:</b> <span id="tkTelefono">' + (tk.telefono || 'N/A') + '</span>';
+        }
         const unidadPlazo = ({ Semanal: 'Semanas', Quincenal: 'Quincenas', Mensual: 'Meses' }[tk.frecuencia]) || 'Días';
         if (bloqueCond) {
             bloqueCond.innerHTML = `
