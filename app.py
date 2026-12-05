@@ -893,6 +893,9 @@ LOGIN_HTML = """
         if ('caches' in window) {
             caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
         }
+        Object.keys(localStorage).forEach(k => {
+            if (k.startsWith('avanta_vista_')) localStorage.removeItem(k);
+        });
     </script>
 </body>
 </html>
@@ -3016,13 +3019,24 @@ function navegarRuta(url, saltarHistorial = false, forzarRed = false) {
         }
         actualizarCabeceraAvanta(url);
         if (url === '/' && typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+        if (url === '/' && typeof aplicarColaOfflineAlDOM === 'function') aplicarColaOfflineAlDOM();
         window.scrollTo({ top: 0, behavior: 'instant' });
     };
 
-    // 1. Si ya está en caché, la mostramos en 0 ms (instantáneo)
-    const teniaCache = !forzarRed && avantaVistaCache.has(url);
+    // 1. Si ya está en memoria o en localStorage, la mostramos en 0 ms (instantáneo)
+    const keyVista = 'avanta_vista_' + url;
+    const htmlGuardado = avantaVistaCache.get(url) || localStorage.getItem(keyVista);
+    const teniaCache = !forzarRed && Boolean(htmlGuardado);
     if (teniaCache) {
-        pintarVista(avantaVistaCache.get(url));
+        pintarVista(htmlGuardado);
+    }
+
+    // Si no hay internet, evitamos pedir a Render y usamos la copia local
+    if (!navigator.onLine) {
+        if (!teniaCache && typeof mostrarToastAvanta === 'function') {
+            mostrarToastAvanta('Esta pantalla aún no se ha cargado con internet', '#dc2626');
+        }
+        return;
     }
 
     let bar = document.getElementById('avantaTopLoader');
@@ -3041,11 +3055,13 @@ function navegarRuta(url, saltarHistorial = false, forzarRed = false) {
     fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then(res => res.text())
         .then(html => {
-            avantaVistaCache.set(url, html);
+            const limpio = extraerContenidoAvanta(html);
+            avantaVistaCache.set(url, limpio);
+            try { localStorage.setItem(keyVista, limpio); } catch (e) {}
             if (rutaActualAvanta === url) {
                 const hayFocoInput = document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
                 if (!teniaCache || !hayFocoInput) {
-                    pintarVista(html);
+                    pintarVista(limpio);
                 }
             }
             bar.style.width = '100%';
@@ -3053,7 +3069,11 @@ function navegarRuta(url, saltarHistorial = false, forzarRed = false) {
         })
         .catch(() => {
             bar.style.opacity = '0';
-            if (!teniaCache) window.location.href = url;
+            if (!teniaCache && navigator.onLine) {
+                window.location.href = url;
+            } else if (!teniaCache && typeof mostrarToastAvanta === 'function') {
+                mostrarToastAvanta('Sin conexión para cargar esta pantalla', '#dc2626');
+            }
         });
 }
 
@@ -3094,16 +3114,20 @@ async function sincronizarColaOffline() {
 
     for (const item of cola) {
         try {
+            const esForm = item.formato === 'form';
             const resp = await fetch(item.url, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(item.payload)
+                headers: esForm
+                    ? { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' }
+                    : { 'Content-Type': 'application/json' },
+                body: esForm
+                    ? new URLSearchParams(item.payload).toString()
+                    : JSON.stringify(item.payload)
             });
-            const data = await resp.json().catch(() => ({}));
-            if (resp.ok && data.status === 'ok') {
+
+            if (resp.ok) {
                 sincronizados++;
             } else if (resp.status >= 400 && resp.status < 500) {
-                // Error lógico (ej. ya pagado): no reintentar infinito
                 sincronizados++;
             } else {
                 restantes.push(item);
@@ -3863,13 +3887,32 @@ function procesarImagenEnCaliente() {
 }
 
 function procesarYEnviarGasto(event) {
+    if (event) event.preventDefault();
     const fileInput = document.getElementById('foto_mov');
     const form = document.getElementById('formBalance');
-    
-    if (fileInput.files.length > 0 && !fotoListaParaEnviar) {
-        mostrarAvisoAvanta('Procesando Imagen', 'Procesando imagen de alta definición... Espera un segundo y vuelve a presionar Guardar.', 'info');
+
+    if (fileInput && fileInput.files.length > 0 && !fotoListaParaEnviar) {
+        mostrarAvisoAvanta('Procesando Imagen', 'Espera un segundo y vuelve a presionar Guardar.', 'info');
         return false;
     }
+
+    if (!navigator.onLine) {
+        const fd = new FormData(form);
+        const payload = {};
+        fd.forEach((val, key) => {
+            if (typeof val === 'string') payload[key] = val;
+        });
+        encolarAccionOffline({
+            tipo: 'balance',
+            formato: 'form',
+            url: form.getAttribute('action') || '/menu/balance',
+            payload: payload
+        });
+        form.reset();
+        mostrarToastAvanta('Movimiento guardado en el teléfono • Se sincronizará al volver la señal', '#0f2b5c');
+        return false;
+    }
+
     form.submit();
 }
 
@@ -4089,8 +4132,66 @@ async function enviarCreditoAsincrono(event) {
         btn.innerText = 'Guardando crédito...';
     }
 
+    const fd = new FormData(form);
+
+    const guardarCreditoOffline = () => {
+        const payload = {};
+        fd.forEach((val, key) => {
+            if (typeof val === 'string') payload[key] = val;
+        });
+
+        encolarAccionOffline({
+            tipo: 'credito',
+            formato: 'form',
+            url: form.getAttribute('action') || '/nuevo',
+            payload: payload
+        });
+
+        const monto = parseFloat(payload.monto || document.getElementById('calcMonto')?.value || 0);
+        const interes = parseFloat(payload.interes || document.getElementById('calcInteres')?.value || 0);
+        const cuotas = parseInt(payload.cuotas || document.getElementById('calcCuotas')?.value || 1, 10);
+        const total = monto * (1 + interes / 100);
+        const vCuota = cuotas > 0 ? (total / cuotas) : 0;
+        const hoy = new Date().toLocaleDateString('es-EC');
+
+        if (typeof mostrarToastAvanta === 'function') {
+            mostrarToastAvanta('Crédito guardado en el teléfono • Se sincronizará al volver la señal', '#0f2b5c');
+        }
+
+        if (typeof mostrarTicketAvanta === 'function') {
+            mostrarTicketAvanta({
+                tipo: 'credito',
+                tipo_operacion: 'COMPROBANTE DE CRÉDITO',
+                cliente: payload.nombre || 'Cliente Nuevo',
+                identificacion: payload.identificacion || 'N/A',
+                telefono: payload.telefono || 'N/A',
+                direccion: payload.direccion || 'N/A',
+                referencia: payload.referencia || '',
+                codigo: 'PENDIENTE',
+                frecuencia: payload.frecuencia || 'Diaria',
+                fecha_inicio: hoy,
+                monto_capital: monto.toFixed(2),
+                monto_total: total.toFixed(2),
+                valor_cuota: vCuota.toFixed(2),
+                cuotas: cuotas,
+                fecha_vencimiento: 'Según cronograma'
+            });
+        } else {
+            navegarRuta('/', false, false);
+        }
+
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = txtOriginal;
+        }
+    };
+
+    if (!navigator.onLine) {
+        guardarCreditoOffline();
+        return;
+    }
+
     try {
-        const fd = new FormData(form);
         const inputsFile = form.querySelectorAll('input[type="file"]');
         for (const inp of inputsFile) {
             if (inp.files && inp.files.length > 0 && inp.name) {
@@ -4113,6 +4214,7 @@ async function enviarCreditoAsincrono(event) {
         }
 
         if (resp.ok && (res.status === 'ok' || res.success)) {
+            if (typeof limpiarCacheVistas === 'function') limpiarCacheVistas();
             try {
                 if (res.ticket && typeof mostrarTicketAvanta === 'function') {
                     mostrarTicketAvanta(res.ticket);
@@ -4121,15 +4223,12 @@ async function enviarCreditoAsincrono(event) {
                     if (modalOk) {
                         modalOk.style.display = 'flex';
                     } else {
-                        window.location.href = '/';
+                        navegarRuta('/', false, true);
                     }
                 }
             } catch (uiErr) {
-                console.warn('Error al mostrar ticket/modal tras guardar crédito:', uiErr);
-                window.location.href = '/';
+                navegarRuta('/', false, true);
             }
-
-
         } else {
             mostrarAvisoAvanta('Registro de Crédito', res.mensaje || res.message || 'No se pudo registrar el crédito.', 'error');
             if (btn) {
@@ -4138,11 +4237,8 @@ async function enviarCreditoAsincrono(event) {
             }
         }
     } catch (e) {
-        mostrarAvisoAvanta('Error de Conexión', 'Error al guardar el crédito: ' + (e.message || 'Verifica tu conexión.'), 'error');
-        if (btn) {
-            btn.disabled = false;
-            btn.innerText = txtOriginal;
-        }
+        // Si falló la señal mientras enviaba, se guarda offline sin perder los datos
+        guardarCreditoOffline();
     }
 }
 
@@ -4764,6 +4860,20 @@ function renumerarYGuardarRuta() {
         estado.style.background = '#fef3c7';
         estado.style.color = '#b45309';
         estado.innerText = 'Guardando...';
+    }
+    if (!navigator.onLine) {
+        encolarAccionOffline({
+            tipo: 'orden_ruta',
+            url: '/api/ruta/guardar_orden',
+            payload: { orden: ordenIds }
+        });
+        if (estado) {
+            estado.style.background = '#fef3c7';
+            estado.style.color = '#b45309';
+            estado.innerText = 'Guardado offline ✓';
+            setTimeout(() => { estado.style.display = 'none'; }, 1600);
+        }
+        return;
     }
     fetch('/api/ruta/guardar_orden', {
         method: 'POST',
@@ -9016,8 +9126,10 @@ self.addEventListener('fetch', (e) => {
           return res;
         })
         .catch(async () => {
-          const cached = await caches.match(e.request);
+          const cached = await caches.match(e.request, { ignoreSearch: true });
           if (cached) return cached;
+          const homeCached = await caches.match('/');
+          if (homeCached) return homeCached;
           const loginCached = await caches.match('/login');
           if (loginCached) return loginCached;
           return new Response(PANTALLA_OFFLINE, {
