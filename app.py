@@ -6,7 +6,7 @@ import time
 from decimal import Decimal
 from dateutil.relativedelta import relativedelta
 from collections import defaultdict
-from flask import Flask, jsonify, redirect, render_template_string, request, session, send_file, g
+from flask import Flask, jsonify, redirect, render_template_string, request, session, send_file, g, send_from_directory
 import psycopg2
 from psycopg2.extras import DictCursor, execute_values
 from psycopg2.pool import SimpleConnectionPool
@@ -9270,6 +9270,189 @@ def pwa_assetlinks():
 @app.route("/ping")
 def ping_keep_alive():
     return jsonify({"status": "ok"}), 200
+
+@app.route('/descargar-apk')
+def descargar_apk_archivo():
+    return send_from_directory(
+        os.path.join(app.root_path, 'static'),
+        'avanta-pagos.apk',
+        as_attachment=True,
+        download_name='AVANTA-PAGOS-Oficial.apk'
+    )
+
+@app.route('/descargar')
+def pagina_descarga_avanta():
+    return render_template_string('''<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Descargar AVANTA PAGOS | App Oficial Android</title>
+    <meta name="theme-color" content="#0a1f44">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: #f1f5f9; color: #0f172a; min-height: 100vh; display: flex; flex-direction: column; }
+        .hero {
+            background: linear-gradient(145deg, #071633 0%, #0f2b5c 55%, #1e3a8a 100%);
+            color: #ffffff;
+            padding: 36px 20px 56px;
+            text-align: center;
+            border-bottom-left-radius: 28px;
+            border-bottom-right-radius: 28px;
+        }
+        .badge-top {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+            padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 700;
+            letter-spacing: 0.4px; margin-bottom: 18px; color: #e0f2fe;
+        }
+        .app-icon {
+            width: 82px; height: 82px; margin: 0 auto 14px; border-radius: 22px;
+            background: linear-gradient(135deg, #16a34a, #059669);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 14px 30px rgba(0,0,0,0.35); border: 2px solid rgba(255,255,255,0.22);
+        }
+        .hero h1 { font-size: 24px; font-weight: 900; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .hero p { font-size: 13.5px; color: #cbd5e1; max-width: 340px; margin: 0 auto; line-height: 1.45; }
+        .container { width: 100%; max-width: 460px; margin: -32px auto 32px; padding: 0 16px; flex: 1; }
+        .card {
+            background: #ffffff; border-radius: 20px; padding: 20px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
+        }
+        .meta-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+            text-align: center; padding-bottom: 16px; margin-bottom: 16px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .meta-item span { display: block; font-size: 10.5px; color: #64748b; font-weight: 700; text-transform: uppercase; }
+        .meta-item strong { display: block; font-size: 13.5px; color: #0f2b5c; font-weight: 900; margin-top: 2px; }
+        .btn-download {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            width: 100%; padding: 15px 18px; border-radius: 14px;
+            background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+            color: #ffffff; text-decoration: none; font-size: 15.5px; font-weight: 800;
+            box-shadow: 0 8px 20px rgba(22, 163, 74, 0.35); transition: transform 0.15s ease;
+        }
+        .btn-download:active { transform: scale(0.98); }
+        .trust-row {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            margin-top: 12px; font-size: 11.5px; font-weight: 700; color: #15803d;
+        }
+        .sec-title {
+            font-size: 13px; font-weight: 900; color: #0f2b5c; text-transform: uppercase;
+            letter-spacing: 0.4px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+        }
+        .step { display: flex; gap: 12px; margin-bottom: 14px; align-items: flex-start; }
+        .step:last-child { margin-bottom: 0; }
+        .step-num {
+            width: 26px; height: 26px; border-radius: 8px; background: #eff6ff; color: #1d4ed8;
+            font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; border: 1px solid #bfdbfe;
+        }
+        .step h3 { font-size: 13.5px; font-weight: 800; color: #0f172a; margin-bottom: 2px; }
+        .step p { font-size: 12.5px; color: #475569; line-height: 1.4; }
+        .note-box {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #0f2b5c;
+            border-radius: 12px; padding: 12px; margin-top: 14px; font-size: 12px; color: #334155; line-height: 1.45;
+        }
+        .footer { text-align: center; padding: 14px; font-size: 11.5px; color: #64748b; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="hero">
+        <div class="badge-top">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            DISTRIBUCIÓN EMPRESARIAL OFICIAL
+        </div>
+        <div class="app-icon">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+            </svg>
+        </div>
+        <h1>AVANTA PAGOS</h1>
+        <p>Sistema profesional de gestión de rutas, cobros y créditos en tiempo real. Funciona con y sin señal.</p>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <span>Versión</span>
+                    <strong>v1.3 Oficial</strong>
+                </div>
+                <div class="meta-item">
+                    <span>Sistema</span>
+                    <strong>Android 8+</strong>
+                </div>
+                <div class="meta-item">
+                    <span>Modo Offline</span>
+                    <strong>Incluido</strong>
+                </div>
+            </div>
+
+            <a href="/descargar-apk" class="btn-download" id="btnDescargaApk" onclick="marcarDescarga()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span id="txtBtnDescarga">Descargar App para Android</span>
+            </a>
+
+            <div class="trust-row">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                Archivo verificado • Conexión cifrada SSL
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="sec-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                Cómo instalar en 30 segundos
+            </div>
+
+            <div class="step">
+                <div class="step-num">1</div>
+                <div>
+                    <h3>Descarga el instalador</h3>
+                    <p>Toca el botón verde de arriba. Si tu navegador pregunta, selecciona <strong>"Descargar de todos modos"</strong>.</p>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-num">2</div>
+                <div>
+                    <h3>Abre el archivo descargado</h3>
+                    <p>Toca la notificación de descarga completada (<strong>AVANTA-PAGOS-Oficial.apk</strong>) y presiona <strong>Instalar</strong>.</p>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-num">3</div>
+                <div>
+                    <h3>Permiso de instalación (solo la primera vez)</h3>
+                    <p>Si Android solicita permiso, activa <strong>"Permitir desde esta fuente"</strong> y continúa. Luego inicia sesión con tu usuario.</p>
+                </div>
+            </div>
+
+            <div class="note-box">
+                <strong>¿Por qué Android muestra un aviso?</strong> Es un mensaje estándar del sistema para aplicaciones empresariales privadas que se instalan directamente desde el servidor oficial de la empresa. Tus datos están respaldados en la nube.
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        &copy; 2026 AVANTA PAGOS • Plataforma Corporativa de Cobranza
+    </div>
+
+    <script>
+        function marcarDescarga() {
+            const txt = document.getElementById('txtBtnDescarga');
+            if (txt) {
+                txt.innerText = 'Iniciando descarga...';
+                setTimeout(() => { txt.innerText = 'Descargar App para Android'; }, 4000);
+            }
+        }
+    </script>
+</body>
+</html>''')
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8080))
