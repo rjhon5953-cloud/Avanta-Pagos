@@ -2987,6 +2987,16 @@ function actualizarCabeceraAvanta(url) {
     }
 }
 
+function extraerContenidoAvanta(html) {
+    if (!html) return '';
+    if (html.includes('id="mainContent"') || html.includes('class="navbar"')) {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const interno = doc.getElementById('mainContent');
+        if (interno) return interno.innerHTML;
+    }
+    return html;
+}
+
 function navegarRuta(url, saltarHistorial = false, forzarRed = false) {
     if (document.getElementById('drawerOverlay').classList.contains('active')) toggleDrawer();
     const mc = document.getElementById('mainContent');
@@ -2995,7 +3005,7 @@ function navegarRuta(url, saltarHistorial = false, forzarRed = false) {
     rutaActualAvanta = url;
 
     const pintarVista = (html) => {
-        mc.innerHTML = html;
+        mc.innerHTML = extraerContenidoAvanta(html);
         if (!saltarHistorial && window.location.pathname + window.location.search !== url) {
             window.history.pushState({ url: url }, '', url);
         }
@@ -3550,7 +3560,7 @@ async function confirmarNoPagoGestor() {
                         avantaVistaCache.set('/', html);
                         const hayFoco = document.activeElement && document.activeElement.id === 'searchInput';
                         if (window.location.pathname === '/' && !hayFoco) {
-                            document.getElementById('mainContent').innerHTML = html;
+                            document.getElementById('mainContent').innerHTML = extraerContenidoAvanta(html);
                             if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
                         }
                     }).catch(() => {});
@@ -4057,7 +4067,7 @@ function cerrarTicketAvantaYVolver() {
     if (modal) modal.style.display = 'none';
     if (!document.getElementById('datosTicketExpediente')) {
         if (avantaVistaCache.has('/')) {
-            document.getElementById('mainContent').innerHTML = avantaVistaCache.get('/');
+            document.getElementById('mainContent').innerHTML = extraerContenidoAvanta(avantaVistaCache.get('/'));
             actualizarCabeceraAvanta('/');
             if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
         } else {
@@ -5120,23 +5130,6 @@ window.addEventListener('load', function() {
     if (mc && typeof avantaVistaCache !== 'undefined') {
         avantaVistaCache.set(window.location.pathname + window.location.search, mc.innerHTML);
     }
-
-    // Precarga en silencio TODAS las pantallas del menú desde el inicio
-    setTimeout(function() {
-        if (typeof precargarVista === 'function') {
-            [
-                '/nuevo',
-                '/menu/clientes',
-                '/menu/balance',
-                '/menu/ruta_orden',
-                '/menu/perfil',
-                '/menu/agregar_lista',
-                '/menu/salvar_datos',
-                '/menu/bluetooth',
-                '/menu/configuracion'
-            ].forEach(precargarVista);
-        }
-    }, 200);
 });
 
 </script>
