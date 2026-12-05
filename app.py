@@ -9308,9 +9308,9 @@ def pagina_descarga_avanta():
         }
         .app-icon {
             width: 82px; height: 82px; margin: 0 auto 14px; border-radius: 22px;
-            background: linear-gradient(135deg, #16a34a, #059669);
+            background: linear-gradient(145deg, #0f2b5c, #1d4ed8);
             display: flex; align-items: center; justify-content: center;
-            box-shadow: 0 14px 30px rgba(0,0,0,0.35); border: 2px solid rgba(255,255,255,0.22);
+            box-shadow: 0 14px 30px rgba(0,0,0,0.4); border: 1.5px solid rgba(251, 191, 36, 0.6);
         }
         .hero h1 { font-size: 24px; font-weight: 900; letter-spacing: 0.5px; margin-bottom: 6px; }
         .hero p { font-size: 13.5px; color: #cbd5e1; max-width: 340px; margin: 0 auto; line-height: 1.45; }
@@ -9366,8 +9366,9 @@ def pagina_descarga_avanta():
             DISTRIBUCIÓN EMPRESARIAL OFICIAL
         </div>
         <div class="app-icon">
-            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+            <svg width="44" height="44" viewBox="0 0 32 32" fill="none">
+                <path d="M16 4L6 27H11.5L13.5 22H18.5L20.5 27H26L16 4ZM14.8 18L16 14.5L17.2 18H14.8Z" fill="#ffffff"/>
+                <path d="M5 19L26 9M26 9H19M26 9V16" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
         </div>
         <h1>AVANTA PAGOS</h1>
