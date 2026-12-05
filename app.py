@@ -889,6 +889,11 @@ LOGIN_HTML = """
 
         <div class="version-text">Avanta Pagos versión 1.3</div>
     </div>
+    <script>
+        if ('caches' in window) {
+            caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+        }
+    </script>
 </body>
 </html>
 """
@@ -8759,7 +8764,7 @@ def pwa_manifest():
 @app.route("/sw.js")
 def pwa_sw():
     js = """
-const CACHE_NAME = 'avanta-v1';
+const CACHE_NAME = 'avanta-v2';
 const ASSETS_INICIALES = [
   '/login',
   '/static/icon-192.png',
@@ -8814,7 +8819,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
 
-  // Navegación de páginas: intenta red, guarda copia en caché; si falla, usa caché o pantalla AVANTA offline
+  // Navegación de páginas: intenta red primero; si no hay señal, muestra caché o pantalla AVANTA offline
   if (e.request.mode === 'navigate') {
     e.respondWith(
       fetch(e.request)
@@ -8838,10 +8843,13 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Íconos y estáticos: responde al instante desde caché
-  e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request))
-  );
+  // Solo íconos y archivos estáticos responden desde caché (nunca rutas dinámicas como /menu/balance)
+  const url = new URL(e.request.url);
+  if (url.pathname.startsWith('/static/')) {
+    e.respondWith(
+      caches.match(e.request).then((cached) => cached || fetch(e.request))
+    );
+  }
 });
 """
     return app.response_class(js, mimetype="application/javascript")
