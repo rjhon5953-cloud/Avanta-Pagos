@@ -3018,8 +3018,11 @@ function navegarRuta(url, saltarHistorial = false, forzarRed = false) {
             window.history.pushState({ url: url }, '', url);
         }
         actualizarCabeceraAvanta(url);
-        if (url === '/' && typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
-        if (url === '/' && typeof aplicarColaOfflineAlDOM === 'function') aplicarColaOfflineAlDOM();
+        if (url === '/') {
+            restaurarFiltrosAvanta();
+            if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
+            if (typeof aplicarColaOfflineAlDOM === 'function') aplicarColaOfflineAlDOM();
+        }
         window.scrollTo({ top: 0, behavior: 'instant' });
     };
 
@@ -3174,6 +3177,49 @@ function aplicarColaOfflineAlDOM() {
     });
     if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
 }
+
+const FILTROS_AVANTA_KEY = 'avanta_filtros_ruta_v1';
+
+function guardarFiltrosAvanta() {
+    const modal = document.getElementById('modalFiltrosRuta');
+    if (!modal) return;
+    const estado = {};
+    modal.querySelectorAll('input[type="checkbox"], input[type="radio"], select').forEach(el => {
+        if (!el.id) return;
+        estado[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value;
+    });
+    try { localStorage.setItem(FILTROS_AVANTA_KEY, JSON.stringify(estado)); } catch (e) {}
+}
+
+function restaurarFiltrosAvanta() {
+    const modal = document.getElementById('modalFiltrosRuta');
+    if (!modal) return;
+    let estado = null;
+    try { estado = JSON.parse(localStorage.getItem(FILTROS_AVANTA_KEY) || 'null'); } catch (e) {}
+    if (!estado) return;
+
+    Object.keys(estado).forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.type === 'checkbox' || el.type === 'radio') {
+            el.checked = Boolean(estado[id]);
+        } else {
+            el.value = estado[id];
+        }
+    });
+}
+
+// Guarda automáticamente solo cuando el usuario marca/desmarca o toca un botón del modal
+document.addEventListener('change', function(e) {
+    if (e.target && e.target.closest && e.target.closest('#modalFiltrosRuta')) {
+        guardarFiltrosAvanta();
+    }
+});
+document.addEventListener('click', function(e) {
+    if (e.target && e.target.closest && e.target.closest('#modalFiltrosRuta button')) {
+        setTimeout(guardarFiltrosAvanta, 60);
+    }
+});
 
 function actualizarEstadoRedAvanta() {
     let banner = document.getElementById('bannerOfflineAvanta');
@@ -3770,6 +3816,7 @@ async function confirmarNoPagoGestor() {
                         const hayFoco = document.activeElement && document.activeElement.id === 'searchInput';
                         if (window.location.pathname === '/' && !hayFoco) {
                             document.getElementById('mainContent').innerHTML = extraerContenidoAvanta(html);
+                            restaurarFiltrosAvanta();
                             if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
                         }
                     }).catch(() => {});
@@ -5430,6 +5477,8 @@ window.addEventListener('load', function() {
     actualizarEstadoRedAvanta();
     aplicarColaOfflineAlDOM();
     sincronizarColaOffline();
+    restaurarFiltrosAvanta();
+    if (document.getElementById('chkPendientes')) aplicarFiltrosDashboard();
 });
 
 </script>
