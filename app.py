@@ -3022,8 +3022,13 @@ function navegarRuta(url, saltarHistorial = false, forzarRed = false) {
 
     const pintarVista = (html) => {
         mc.innerHTML = extraerContenidoAvanta(html);
-        if (!saltarHistorial && window.location.pathname + window.location.search !== url) {
-            window.history.pushState({ url: url }, '', url);
+        const actual = window.location.pathname + window.location.search;
+        if (!saltarHistorial && actual !== url) {
+            if (actual === '/' && url !== '/') {
+                window.history.pushState({ url: url }, '', url);
+            } else {
+                window.history.replaceState({ url: url }, '', url);
+            }
         }
         actualizarCabeceraAvanta(url);
         if (url === '/') {
@@ -3110,15 +3115,11 @@ window.addEventListener('popstate', function(e) {
         return;
     }
 
-    // 2. Evitar regresar nunca al /login con el botón atrás
-    const rutaActual = window.location.pathname + window.location.search;
-    if (rutaActual === '/login' || rutaActual.startsWith('/login?')) {
-        window.history.pushState({ url: '/' }, '', '/');
-        navegarRuta('/', true);
-        return;
+    // 2. Desde cualquier sección, volver siempre directo al Dashboard principal (/)
+    if (window.location.pathname + window.location.search !== '/') {
+        window.history.replaceState({ url: '/' }, '', '/');
     }
-
-    navegarRuta(rutaActual || '/', true);
+    navegarRuta('/', true);
 });
 
 const COLA_OFFLINE_KEY = 'avanta_cola_offline_v1';
