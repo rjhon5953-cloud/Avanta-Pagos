@@ -3618,7 +3618,14 @@ async function confirmarAbono() {
         if (prevTipo === 'pago' && prevIds) {
             const urlRev = '/api/revertir_gestion/pago/' + prevIds;
             if (navigator.onLine) {
-                await fetch(urlRev, { method: 'POST' }).catch(() => {});
+                try {
+                    const respRev = await fetch(urlRev, { method: 'POST' });
+                    const dataRev = await respRev.json();
+                    if (dataRev.status !== 'ok') {
+                        mostrarAvisoAvanta('Acción bloqueada', dataRev.message || 'No se puede editar un crédito ya cancelado y renovado.', 'alerta');
+                        return;
+                    }
+                } catch (e) {}
             } else {
                 encolarAccionOffline({ tipo: 'revertir', url: urlRev, payload: {}, clienteId: clienteId });
             }
@@ -3825,22 +3832,29 @@ async function confirmarNoPagoGestor() {
     if (!clienteId) return;
     cerrarGestorPantallas();
 
-    // Actualización optimista inmediata (0 ms)
     const card = document.getElementById('cliente-card-' + clienteId);
     const estadoPrevio = card ? card.getAttribute('data-estado') : 'pendiente';
-    if (card) {
-        card.setAttribute('data-estado', 'no_pago');
-        card.style.setProperty('border-left', '6px solid #ef4444', 'important');
-        if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
-    }
-
     const prevTipo = gestionPreviaTipo;
     const prevIds = gestionPreviaIds;
     gestionPreviaTipo = '';
     gestionPreviaIds = '';
 
-    if (prevTipo === 'pago' && prevIds) {
-        await fetch('/api/revertir_gestion/pago/' + prevIds, { method: 'POST' }).catch(() => {});
+    if (prevTipo === 'pago' && prevIds && navigator.onLine) {
+        try {
+            const respRev = await fetch('/api/revertir_gestion/pago/' + prevIds, { method: 'POST' });
+            const dataRev = await respRev.json();
+            if (dataRev.status !== 'ok') {
+                mostrarAvisoAvanta('Acción bloqueada', dataRev.message || 'No se puede revertir este pago.', 'alerta');
+                return;
+            }
+        } catch (e) {}
+    }
+
+    // Actualización optimista inmediata (solo si pasó la validación)
+    if (card) {
+        card.setAttribute('data-estado', 'no_pago');
+        card.style.setProperty('border-left', '6px solid #ef4444', 'important');
+        if (typeof aplicarFiltrosDashboard === 'function') aplicarFiltrosDashboard();
     }
 
     const razonNp = document.getElementById('gnpRazonSeleccionada')?.value || 'CLIENTE SIN DINERO';
