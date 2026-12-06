@@ -5899,25 +5899,33 @@ def dashboard_principal():
             cursor.execute("""
                 SELECT c.id, c.nombre, c.telefono, c.direccion, c.referencia, c.identificacion, c.frecuencia, c.cuotas, c.valor_cuota, c.monto_total, c.orden, c.estado, c.fecha_gestion, c.fecha_inicio
                 FROM clientes c
-                WHERE c.ruta_id = %s AND c.estado = 'Activo'
+                WHERE c.ruta_id = %s
                   AND (
-                      COALESCE(c.enrutado_forzado, 0) = 1
-                      OR EXISTS (
-                          SELECT 1 FROM pagos p_hoy
-                          WHERE p_hoy.cliente_id = c.id
-                            AND p_hoy.pagado = 1
-                            AND (CAST(p_hoy.fecha_pago_real AS TEXT) LIKE %s OR LEFT(COALESCE(p_hoy.fecha_pago_real::text, ''), 19) >= %s)
+                      (
+                          c.estado IN ('Activo', 'Inactivo')
+                          AND EXISTS (
+                              SELECT 1 FROM pagos p_hoy
+                              WHERE p_hoy.cliente_id = c.id
+                                AND p_hoy.pagado = 1
+                                AND (CAST(p_hoy.fecha_pago_real AS TEXT) LIKE %s OR LEFT(COALESCE(p_hoy.fecha_pago_real::text, ''), 19) >= %s)
+                          )
                       )
                       OR (
-                          COALESCE(NULLIF(TRIM(c.fecha_inicio::text), '')::date, CURRENT_DATE) <= CAST(%s AS DATE)
+                          c.estado = 'Activo'
                           AND (
-                              LOWER(TRIM(c.frecuencia)) = 'diaria'
+                              COALESCE(c.enrutado_forzado, 0) = 1
                               OR (
-                                  LOWER(TRIM(c.frecuencia)) IN ('semanal', 'quincenal', 'mensual')
-                                  AND EXISTS (
-                                      SELECT 1 FROM pagos p
-                                      WHERE p.cliente_id = c.id
-                                        AND ((p.pagado = 0 AND p.fecha <= %s) OR CAST(p.fecha_pago_real AS TEXT) LIKE %s)
+                                  COALESCE(NULLIF(TRIM(c.fecha_inicio::text), '')::date, CURRENT_DATE) <= CAST(%s AS DATE)
+                                  AND (
+                                      LOWER(TRIM(c.frecuencia)) = 'diaria'
+                                      OR (
+                                          LOWER(TRIM(c.frecuencia)) IN ('semanal', 'quincenal', 'mensual')
+                                          AND EXISTS (
+                                              SELECT 1 FROM pagos p
+                                              WHERE p.cliente_id = c.id
+                                                AND ((p.pagado = 0 AND p.fecha <= %s) OR CAST(p.fecha_pago_real AS TEXT) LIKE %s)
+                                          )
+                                      )
                                   )
                               )
                           )
@@ -8879,10 +8887,10 @@ def api_revertir_gestion(tipo, id_str):
                 )
         conn.commit()
     except Exception as e:
+        conn.rollback()
         print(f"Error crítico al revertir gestión del día: {e}")
-    finally:
-        pass
-        
+        return jsonify({"status": "error", "message": str(e)}), 500
+
     return jsonify({"status": "ok"})
 
 @app.route("/api/clientes/reactivar/<int:cliente_id>", methods=["POST"])
