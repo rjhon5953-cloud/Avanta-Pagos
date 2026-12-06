@@ -8081,8 +8081,11 @@ def api_marcar_pago(cliente_id, num_cuota):
         row_f = cur_f.fetchone()
 
     ahora_loc = ahora_local()
-    hoy_date = ahora_loc.date()
-    hoy_str = str(row_f["valor"]).split("_")[0] if (row_f and row_f["valor"]) else hoy_date.isoformat()
+    hoy_str = str(row_f["valor"]).split("_")[0] if (row_f and row_f["valor"]) else ahora_loc.date().isoformat()
+    try:
+        hoy_date = date.fromisoformat(hoy_str[:10])
+    except ValueError:
+        hoy_date = ahora_loc.date()
     monto_restante = monto_recaudado
     monto_efectivamente_aplicado = Decimal("0.00")
     fecha_hora_pago = ahora_loc.strftime("%Y-%m-%d %H:%M:%S")
