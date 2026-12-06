@@ -5968,12 +5968,21 @@ def dashboard_principal():
             capital_prestado_hoy = total_colocado_turno
 
             # 🎯 FIJADO DIRECTO CON TUS COLUMNAS REALES
-            # Diarios: salen todos los días.
-            # Semanales: salen el día de su cuota y siguen saliendo cada día de esa semana hasta que completen la cuota (pagado = 1).
+            # Excluye créditos ya liquidados ($0.00) de Pendientes y oculta créditos antiguos ya renovados.
             cursor.execute("""
                 SELECT c.id, c.nombre, c.telefono, c.direccion, c.referencia, c.identificacion, c.frecuencia, c.cuotas, c.valor_cuota, c.monto_total, c.orden, c.estado, c.fecha_gestion, c.fecha_inicio
                 FROM clientes c
                 WHERE c.ruta_id = %s
+                  AND NOT EXISTS (
+                      SELECT 1 FROM clientes c_new
+                      WHERE c_new.ruta_id = c.ruta_id
+                        AND c_new.id > c.id
+                        AND c_new.estado = 'Activo'
+                        AND (
+                            (COALESCE(TRIM(c.identificacion), '') <> '' AND TRIM(c_new.identificacion) = TRIM(c.identificacion))
+                            OR LOWER(TRIM(c_new.nombre)) = LOWER(TRIM(c.nombre))
+                        )
+                  )
                   AND (
                       (
                           c.estado IN ('Activo', 'Inactivo')
@@ -5986,6 +5995,11 @@ def dashboard_principal():
                       )
                       OR (
                           c.estado = 'Activo'
+                          AND EXISTS (
+                              SELECT 1 FROM pagos p_pend
+                              WHERE p_pend.cliente_id = c.id
+                                AND p_pend.pagado = 0
+                          )
                           AND (
                               COALESCE(c.enrutado_forzado, 0) = 1
                               OR (
