@@ -1639,7 +1639,7 @@ CONTENIDO_HTML = """
         </div>
         {% endif %}
 
-        <form id="formNuevoCredito" action="/api/clientes/guardar" method="POST" onsubmit="limpiarBorradorCredito(); enviarCreditoAsincrono(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <form id="formNuevoCredito" action="/api/clientes/guardar" method="POST" onsubmit="try{localStorage.removeItem('avanta_borrador_nuevo_credito');}catch(e){} enviarCreditoAsincrono(event)" style="display:flex; flex-direction:column; gap:12px;">
             {% if vista == 'renovar' %}<input type="hidden" name="cliente_id" value="{{ cliente.id }}">{% endif %}
 
             <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
@@ -1893,87 +1893,6 @@ CONTENIDO_HTML = """
             <button type="button" onclick="capturarFotoIntegrada()" style="width:68px; height:68px; border-radius:50%; background:#ffffff; border:5px solid #38bdf8; cursor:pointer;"></button>
         </div>
     </div>
-
-    <script>
-    let _streamCamara = null;
-    let _ladoCamara = 'Frente';
-
-    async function abrirCamaraIntegrada(lado) {
-        _ladoCamara = lado;
-        document.getElementById('titCamaraIntegrada').innerText = 'Cédula (' + lado + ')';
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            document.getElementById('fileGaleria' + lado).click();
-            return;
-        }
-        try {
-            _streamCamara = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-                audio: false
-            });
-            const video = document.getElementById('videoCamaraAvanta');
-            video.srcObject = _streamCamara;
-            document.getElementById('modalCamaraIntegrada').style.display = 'flex';
-        } catch (err) {
-            document.getElementById('fileGaleria' + lado).click();
-        }
-    }
-
-    function cerrarCamaraIntegrada() {
-        if (_streamCamara) {
-            _streamCamara.getTracks().forEach(t => t.stop());
-            _streamCamara = null;
-        }
-        document.getElementById('modalCamaraIntegrada').style.display = 'none';
-    }
-
-    function capturarFotoIntegrada() {
-        const video = document.getElementById('videoCamaraAvanta');
-        if (!video.videoWidth) return;
-        const maxW = 1000;
-        const escala = Math.min(1, maxW / video.videoWidth);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(video.videoWidth * escala);
-        canvas.height = Math.round(video.videoHeight * escala);
-        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
-
-        document.getElementById('inputFotoCedula' + _ladoCamara).value = dataUrl;
-        const prev = document.getElementById('prevCedula' + _ladoCamara);
-        prev.src = dataUrl;
-        prev.style.display = 'block';
-        document.getElementById('placeholderCedula' + _ladoCamara).style.display = 'none';
-        const lbl = document.getElementById('lblVer' + _ladoCamara);
-        if (lbl) lbl.innerText = 'Ver foto';
-        cerrarCamaraIntegrada();
-    }
-
-    // Autoguardado del formulario (solo en Nuevo Crédito)
-    const _ES_NUEVO_CRED = {{ 'true' if vista == 'nuevo' else 'false' }};
-    const _KEY_BORRADOR = 'avanta_borrador_nuevo_credito';
-    function limpiarBorradorCredito() {
-        try { localStorage.removeItem(_KEY_BORRADOR); } catch (e) {}
-    }
-    if (_ES_NUEVO_CRED) {
-        const _form = document.getElementById('formNuevoCredito');
-        const _campos = ['nombre', 'telefono', 'identificacion', 'direccion', 'referencia', 'monto', 'interes_porcentaje', 'cuotas', 'fecha_inicio'];
-        try {
-            const saved = JSON.parse(localStorage.getItem(_KEY_BORRADOR) || '{}');
-            _campos.forEach(n => {
-                const el = _form.querySelector('[name="' + n + '"]');
-                if (el && saved[n]) el.value = saved[n];
-            });
-            if (typeof calcularCuota === 'function') calcularCuota();
-        } catch (e) {}
-        _form.addEventListener('input', () => {
-            const data = {};
-            _campos.forEach(n => {
-                const el = _form.querySelector('[name="' + n + '"]');
-                if (el) data[n] = el.value;
-            });
-            try { localStorage.setItem(_KEY_BORRADOR, JSON.stringify(data)); } catch (e) {}
-        });
-    }
-    </script>
 
 {% elif vista == 'balance' or vista == 'gastos' %}
     <div style="padding:6px 4px 28px 4px;">
@@ -4417,6 +4336,62 @@ async function enviarCreditoAsincrono(event) {
         // Si falló la señal mientras enviaba, se guarda offline sin perder los datos
         guardarCreditoOffline();
     }
+}
+
+let _streamCamara = null;
+let _ladoCamara = 'Frente';
+
+async function abrirCamaraIntegrada(lado) {
+    _ladoCamara = lado;
+    const tit = document.getElementById('titCamaraIntegrada');
+    if (tit) tit.innerText = 'Cédula (' + lado + ')';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const fg = document.getElementById('fileGaleria' + lado);
+        if (fg) fg.click();
+        return;
+    }
+    try {
+        _streamCamara = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+        });
+        const video = document.getElementById('videoCamaraAvanta');
+        video.srcObject = _streamCamara;
+        document.getElementById('modalCamaraIntegrada').style.display = 'flex';
+    } catch (err) {
+        const fg = document.getElementById('fileGaleria' + lado);
+        if (fg) fg.click();
+    }
+}
+
+function cerrarCamaraIntegrada() {
+    if (_streamCamara) {
+        _streamCamara.getTracks().forEach(t => t.stop());
+        _streamCamara = null;
+    }
+    const m = document.getElementById('modalCamaraIntegrada');
+    if (m) m.style.display = 'none';
+}
+
+function capturarFotoIntegrada() {
+    const video = document.getElementById('videoCamaraAvanta');
+    if (!video || !video.videoWidth) return;
+    const maxW = 1000;
+    const escala = Math.min(1, maxW / video.videoWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(video.videoWidth * escala);
+    canvas.height = Math.round(video.videoHeight * escala);
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+
+    document.getElementById('inputFotoCedula' + _ladoCamara).value = dataUrl;
+    const prev = document.getElementById('prevCedula' + _ladoCamara);
+    prev.src = dataUrl;
+    prev.style.display = 'block';
+    document.getElementById('placeholderCedula' + _ladoCamara).style.display = 'none';
+    const lbl = document.getElementById('lblVer' + _ladoCamara);
+    if (lbl) lbl.innerText = 'Ver foto';
+    cerrarCamaraIntegrada();
 }
 
 let ultimoTicketAvantaData = null;
