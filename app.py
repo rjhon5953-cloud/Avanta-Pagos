@@ -1871,20 +1871,6 @@ CONTENIDO_HTML = """
         </form>
     </div>
 
-    <!-- MODAL CÁMARA INTEGRADA (EVITA CIERRE POR MEMORIA EN ANDROID) -->
-    <div id="modalCamaraIntegrada" style="display:none; position:fixed; inset:0; background:#000000; z-index:99999; flex-direction:column; justify-content:space-between;">
-        <div style="padding:14px 16px; display:flex; justify-content:space-between; align-items:center; color:#ffffff; background:rgba(0,0,0,0.6);">
-            <span id="titCamaraIntegrada" style="font-size:14px; font-weight:800;">Foto Cédula</span>
-            <button type="button" onclick="cerrarCamaraIntegrada()" style="background:rgba(255,255,255,0.2); color:#fff; border:none; border-radius:8px; padding:6px 12px; font-weight:800; cursor:pointer;">Cerrar</button>
-        </div>
-        <div style="flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;">
-            <video id="videoCamaraAvanta" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
-            <div style="position:absolute; width:86%; max-width:360px; aspect-ratio:1.58/1; border:2px dashed rgba(255,255,255,0.85); border-radius:14px; box-shadow:0 0 0 9999px rgba(0,0,0,0.45); pointer-events:none;"></div>
-        </div>
-        <div style="padding:20px; display:flex; justify-content:center; background:rgba(0,0,0,0.75);">
-            <button type="button" onclick="capturarFotoIntegrada()" style="width:68px; height:68px; border-radius:50%; background:#ffffff; border:5px solid #38bdf8; cursor:pointer;"></button>
-        </div>
-    </div>
 
 {% elif vista == 'balance' or vista == 'gastos' %}
     <div style="padding:6px 4px 28px 4px;">
@@ -2042,11 +2028,10 @@ CONTENIDO_HTML = """
 
                 <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:6px;">Foto Factura / Comprobante (Opcional)</label>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-                    <label style="display:flex; align-items:center; justify-content:center; gap:6px; padding:10px; border:1.5px dashed #0f2b5c; border-radius:10px; background:#eff6ff; color:#0f2b5c; font-size:12px; font-weight:800; cursor:pointer;">
-                        <input type="file" id="foto_mov_cam" accept="image/*" capture="environment" style="display:none;" onchange="document.getElementById('foto_mov').files = this.files; document.getElementById('lblFotoBalTxt').innerText = (this.files && this.files[0]) ? 'Foto cámara: ' + this.files[0].name : 'Sin archivo seleccionado'; if(typeof procesarImagenEnCaliente==='function') procesarImagenEnCaliente();">
+                    <button type="button" onclick="abrirCamaraIntegrada('Gasto')" style="display:flex; align-items:center; justify-content:center; gap:6px; padding:10px; border:1.5px dashed #0f2b5c; border-radius:10px; background:#eff6ff; color:#0f2b5c; font-size:12px; font-weight:800; cursor:pointer;">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
                         Cámara
-                    </label>
+                    </button>
                     <label style="display:flex; align-items:center; justify-content:center; gap:6px; padding:10px; border:1.5px dashed #64748b; border-radius:10px; background:#f8fafc; color:#334155; font-size:12px; font-weight:800; cursor:pointer;">
                         <input type="file" id="foto_mov" accept="image/*" style="display:none;" onchange="document.getElementById('lblFotoBalTxt').innerText = (this.files && this.files[0]) ? 'Archivo: ' + this.files[0].name : 'Sin archivo seleccionado'; if(typeof procesarImagenEnCaliente==='function') procesarImagenEnCaliente();">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
@@ -2672,11 +2657,11 @@ HTML_TEMPLATE = """
         <!-- Adicionar Fotografía -->
         <div style="text-align:left; margin-bottom:24px;">
             <div style="font-size:14px; color:#334155; font-weight:500; margin-bottom:10px;">Adicionar fotografía</div>
-            <label style="width:64px; height:64px; background:#e2e8f0; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; border:1px solid #cbd5e1;">
-                <input type="file" accept="image/*" capture="environment" id="gpInputFoto" onchange="previsualizarFotoGP(this, 'gpIconoCamara', 'gpPreviewImg')" style="display:none;">
+            <input type="file" accept="image/*" id="gpInputFoto" onchange="previsualizarFotoGP(this, 'gpIconoCamara', 'gpPreviewImg')" style="display:none;">
+            <div onclick="abrirCamaraIntegrada('Pago')" style="width:64px; height:64px; background:#e2e8f0; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; border:1px solid #cbd5e1;">
                 <svg id="gpIconoCamara" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 <img id="gpPreviewImg" src="" style="display:none; width:100%; height:100%; object-fit:cover;">
-            </label>
+            </div>
         </div>
 
                 <!-- Botón Registrar Pago -->
@@ -2740,11 +2725,11 @@ HTML_TEMPLATE = """
 
         <div style="text-align:left; margin-bottom:28px;">
             <div style="font-size:14px; color:#334155; font-weight:500; margin-bottom:10px;">Adicionar fotografía</div>
-            <label style="width:64px; height:64px; background:#e2e8f0; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; border:1px solid #cbd5e1;">
-                <input type="file" accept="image/*" capture="environment" id="gnpInputFoto" onchange="previsualizarFotoGP(this, 'gnpIconoCamara', 'gnpPreviewImg')" style="display:none;">
+            <input type="file" accept="image/*" id="gnpInputFoto" onchange="previsualizarFotoGP(this, 'gnpIconoCamara', 'gnpPreviewImg')" style="display:none;">
+            <div onclick="abrirCamaraIntegrada('NoPago')" style="width:64px; height:64px; background:#e2e8f0; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; border:1px solid #cbd5e1;">
                 <svg id="gnpIconoCamara" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 <img id="gnpPreviewImg" src="" style="display:none; width:100%; height:100%; object-fit:cover;">
-            </label>
+            </div>
         </div>
 
         <button type="button" onclick="confirmarNoPagoGestor()" style="width:100%; padding:15px; background:#0f2b5c; color:#ffffff; border:none; border-radius:8px; font-size:16px; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(15,43,92,0.25);">
@@ -2752,6 +2737,21 @@ HTML_TEMPLATE = """
         </button>
     </div>
 </div>
+
+    <!-- MODAL CÁMARA INTEGRADA (EVITA CIERRE POR MEMORIA EN ANDROID) -->
+    <div id="modalCamaraIntegrada" style="display:none; position:fixed; inset:0; background:#000000; z-index:99999; flex-direction:column; justify-content:space-between;">
+        <div style="padding:14px 16px; display:flex; justify-content:space-between; align-items:center; color:#ffffff; background:rgba(0,0,0,0.6);">
+            <span id="titCamaraIntegrada" style="font-size:14px; font-weight:800;">Foto Cédula</span>
+            <button type="button" onclick="cerrarCamaraIntegrada()" style="background:rgba(255,255,255,0.2); color:#fff; border:none; border-radius:8px; padding:6px 12px; font-weight:800; cursor:pointer;">Cerrar</button>
+        </div>
+        <div style="flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;">
+            <video id="videoCamaraAvanta" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
+            <div style="position:absolute; width:86%; max-width:360px; aspect-ratio:1.58/1; border:2px dashed rgba(255,255,255,0.85); border-radius:14px; box-shadow:0 0 0 9999px rgba(0,0,0,0.45); pointer-events:none;"></div>
+        </div>
+        <div style="padding:20px; display:flex; justify-content:center; background:rgba(0,0,0,0.75);">
+            <button type="button" onclick="capturarFotoIntegrada()" style="width:68px; height:68px; border-radius:50%; background:#ffffff; border:5px solid #38bdf8; cursor:pointer;"></button>
+        </div>
+    </div>
 
         <!-- 🖼️ MODAL DE FOTO CORREGIDA: Estilos explícitos inline para matar la herencia circular de 28px -->
     <div class="modal" id="modalFoto" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.8); z-index:500; justify-content:center; align-items:center; padding:16px;">
@@ -3610,13 +3610,26 @@ async function confirmarAbono() {
     const monto = parseFloat(document.getElementById('abonoMontoInput').value);
     if (monto > 0) {
         cerrarGestorPantallas();
-        if (gestionPreviaTipo === 'pago' && gestionPreviaIds) {
-            await fetch('/api/revertir_gestion/pago/' + gestionPreviaIds, { method: 'POST' });
-        } else if (gestionPreviaTipo === 'no_pago') {
-            await fetch('/api/revertir_gestion/salto/' + clienteId, { method: 'POST' });
-        }
+        const prevTipo = gestionPreviaTipo;
+        const prevIds = gestionPreviaIds;
         gestionPreviaTipo = '';
         gestionPreviaIds = '';
+
+        if (prevTipo === 'pago' && prevIds) {
+            const urlRev = '/api/revertir_gestion/pago/' + prevIds;
+            if (navigator.onLine) {
+                await fetch(urlRev, { method: 'POST' }).catch(() => {});
+            } else {
+                encolarAccionOffline({ tipo: 'revertir', url: urlRev, payload: {}, clienteId: clienteId });
+            }
+        } else if (prevTipo === 'no_pago') {
+            const urlRev = '/api/revertir_gestion/salto/' + clienteId;
+            if (navigator.onLine) {
+                await fetch(urlRev, { method: 'POST' }).catch(() => {});
+            } else {
+                encolarAccionOffline({ tipo: 'revertir', url: urlRev, payload: {}, clienteId: clienteId });
+            }
+        }
         procesarPagoAPI(clienteId, numCuota, monto);
     } else {
         mostrarAvisoAvanta('Monto Inválido', 'Ingresa un monto válido mayor a ' + MONEDA_AVANTA + '0.00', 'alerta');
@@ -4335,10 +4348,26 @@ let _ladoCamara = 'Frente';
 
 async function abrirCamaraIntegrada(lado) {
     _ladoCamara = lado;
+    const titulos = {
+        'Frente': 'Cédula (Frente)',
+        'Reverso': 'Cédula (Reverso)',
+        'Gasto': 'Comprobante de Gasto',
+        'Pago': 'Evidencia de Pago',
+        'NoPago': 'Evidencia de No Pago'
+    };
+    const fallbacks = {
+        'Frente': 'fileGaleriaFrente',
+        'Reverso': 'fileGaleriaReverso',
+        'Gasto': 'foto_mov',
+        'Pago': 'gpInputFoto',
+        'NoPago': 'gnpInputFoto'
+    };
     const tit = document.getElementById('titCamaraIntegrada');
-    if (tit) tit.innerText = 'Cédula (' + lado + ')';
+    if (tit) tit.innerText = titulos[lado] || 'Tomar Foto';
+    const fallbackId = fallbacks[lado] || 'foto_mov';
+
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        const fg = document.getElementById('fileGaleria' + lado);
+        const fg = document.getElementById(fallbackId);
         if (fg) fg.click();
         return;
     }
@@ -4351,7 +4380,7 @@ async function abrirCamaraIntegrada(lado) {
         video.srcObject = _streamCamara;
         document.getElementById('modalCamaraIntegrada').style.display = 'flex';
     } catch (err) {
-        const fg = document.getElementById('fileGaleria' + lado);
+        const fg = document.getElementById(fallbackId);
         if (fg) fg.click();
     }
 }
@@ -4374,15 +4403,34 @@ function capturarFotoIntegrada() {
     canvas.width = Math.round(video.videoWidth * escala);
     canvas.height = Math.round(video.videoHeight * escala);
     canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
 
-    document.getElementById('inputFotoCedula' + _ladoCamara).value = dataUrl;
-    const prev = document.getElementById('prevCedula' + _ladoCamara);
-    prev.src = dataUrl;
-    prev.style.display = 'block';
-    document.getElementById('placeholderCedula' + _ladoCamara).style.display = 'none';
-    const lbl = document.getElementById('lblVer' + _ladoCamara);
-    if (lbl) lbl.innerText = 'Ver foto';
+    if (_ladoCamara === 'Gasto') {
+        imagenComprimidaB64 = dataUrl;
+        fotoListaParaEnviar = true;
+        const hid = document.getElementById('foto_comprimida_b64');
+        if (hid) hid.value = dataUrl;
+        const lbl = document.getElementById('lblFotoBalTxt');
+        if (lbl) lbl.innerText = 'Foto capturada lista ✓';
+    } else if (_ladoCamara === 'Pago') {
+        document.getElementById('gpIconoCamara').style.display = 'none';
+        const img = document.getElementById('gpPreviewImg');
+        img.src = dataUrl;
+        img.style.display = 'block';
+    } else if (_ladoCamara === 'NoPago') {
+        document.getElementById('gnpIconoCamara').style.display = 'none';
+        const img = document.getElementById('gnpPreviewImg');
+        img.src = dataUrl;
+        img.style.display = 'block';
+    } else {
+        document.getElementById('inputFotoCedula' + _ladoCamara).value = dataUrl;
+        const prev = document.getElementById('prevCedula' + _ladoCamara);
+        prev.src = dataUrl;
+        prev.style.display = 'block';
+        document.getElementById('placeholderCedula' + _ladoCamara).style.display = 'none';
+        const lbl = document.getElementById('lblVer' + _ladoCamara);
+        if (lbl) lbl.innerText = 'Ver foto';
+    }
     cerrarCamaraIntegrada();
 }
 
