@@ -1626,21 +1626,20 @@ CONTENIDO_HTML = """
     </div>
 
 {% elif vista == 'nuevo' or vista == 'renovar' %}
-    <div style="padding:0 4px 28px 4px;">
-        <div style="padding:6px 4px 28px 4px;">
-            {% if vista == 'renovar' %}
-            <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:10px 13px; margin-bottom:12px; display:flex; align-items:center; gap:9px; text-align:left;">
-                <span style="width:28px; height:28px; border-radius:8px; background:#0f2b5c; color:#ffffff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                </span>
-                <div style="min-width:0;">
-                    <div style="font-size:10.5px; font-weight:800; color:#1d4ed8; text-transform:uppercase; letter-spacing:0.4px;">Renovación de Crédito</div>
-                    <div style="font-size:13px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ cliente.nombre }}</div>
-                </div>
+    <div style="padding:6px 4px 28px 4px;">
+        {% if vista == 'renovar' %}
+        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:10px 13px; margin-bottom:12px; display:flex; align-items:center; gap:9px; text-align:left;">
+            <span style="width:28px; height:28px; border-radius:8px; background:#0f2b5c; color:#ffffff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </span>
+            <div style="min-width:0;">
+                <div style="font-size:10.5px; font-weight:800; color:#1d4ed8; text-transform:uppercase; letter-spacing:0.4px;">Renovación de Crédito</div>
+                <div style="font-size:13px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ cliente.nombre }}</div>
             </div>
-            {% endif %}
+        </div>
+        {% endif %}
 
-        <form id="formNuevoCredito" action="/api/clientes/guardar" method="POST" onsubmit="enviarCreditoAsincrono(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <form id="formNuevoCredito" action="/api/clientes/guardar" method="POST" onsubmit="limpiarBorradorCredito(); enviarCreditoAsincrono(event)" style="display:flex; flex-direction:column; gap:12px;">
             {% if vista == 'renovar' %}<input type="hidden" name="cliente_id" value="{{ cliente.id }}">{% endif %}
 
             <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
@@ -1784,7 +1783,7 @@ CONTENIDO_HTML = """
                 </div>
             </div>
 
-            <!-- TARJETA 1.5: DOCUMENTACIÓN / FOTOS DE CÉDULA (ESTILO GESTOR DE PAGOS) -->
+            <!-- TARJETA 1.5: DOCUMENTACIÓN / FOTOS DE CÉDULA CON CÁMARA INTEGRADA -->
             <div style="background:#ffffff; border-radius:14px; border:1px solid #e2e8f0; padding:14px 15px; box-shadow:0 2px 6px rgba(15,23,42,0.03); text-align:left;">
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
                     <span style="font-size:13px; font-weight:800; color:#0f2b5c;">Adicionar fotografía de cédula</span>
@@ -1800,68 +1799,64 @@ CONTENIDO_HTML = """
                 <input type="hidden" name="foto_cedula_reverso" id="inputFotoCedulaReverso" value="{{ f_reverso }}">
 
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-                <!-- CUADRO COMPACTO: CÉDULA FRONTAL -->
-                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:9px;">
-                    <div style="display:flex; align-items:center; gap:9px;">
-                        <label style="width:52px; height:52px; border-radius:10px; background:#e2e8f0; border:1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; flex-shrink:0;">
-                            <img id="prevCedulaFrente" src="{{ f_frente }}"
-                                 style="width:100%; height:100%; object-fit:cover; display:{{ 'block' if f_frente else 'none' }};">
-                            <div id="placeholderCedulaFrente" style="display:{{ 'none' if f_frente else 'flex' }}; align-items:center; justify-content:center; color:#475569;">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <!-- CÉDULA FRONTAL -->
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:9px;">
+                        <div style="display:flex; align-items:center; gap:9px;">
+                            <div onclick="abrirCamaraIntegrada('Frente')" style="width:52px; height:52px; border-radius:10px; background:#e2e8f0; border:1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; flex-shrink:0;">
+                                <img id="prevCedulaFrente" src="{{ f_frente }}"
+                                     style="width:100%; height:100%; object-fit:cover; display:{{ 'block' if f_frente else 'none' }};">
+                                <div id="placeholderCedulaFrente" style="display:{{ 'none' if f_frente else 'flex' }}; align-items:center; justify-content:center; color:#475569;">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                </div>
                             </div>
-                            <input type="file" accept="image/*" capture="environment" onchange="procesarFotoCedula(this, 'Frente')" style="display:none;">
-                        </label>
-                        <div>
-                            <div style="font-size:12px; font-weight:800; color:#0f172a;">Frontal</div>
-                            <div onclick="const s=document.getElementById('prevCedulaFrente').src; if(s && s.startsWith('data:image')) verFotoAmpliada(s);"
-                                 style="font-size:10.5px; color:#1d4ed8; font-weight:700; cursor:pointer; margin-top:2px;">
-                                {{ 'Ver foto' if f_frente else 'Mostrar' }}
+                            <div>
+                                <div style="font-size:12px; font-weight:800; color:#0f172a;">Frontal</div>
+                                <div id="lblVerFrente" onclick="const s=document.getElementById('prevCedulaFrente').src; if(s && s.startsWith('data:image')) verFotoAmpliada(s);"
+                                     style="font-size:10.5px; color:#1d4ed8; font-weight:700; cursor:pointer; margin-top:2px;">
+                                    {{ 'Ver foto' if f_frente else 'Mostrar' }}
+                                </div>
                             </div>
                         </div>
+                        <div style="display:flex; gap:5px; margin-top:8px;">
+                            <button type="button" onclick="abrirCamaraIntegrada('Frente')" style="flex:1; padding:5px 4px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:7px; font-size:10.5px; font-weight:800; text-align:center; cursor:pointer;">
+                                Cámara
+                            </button>
+                            <label style="flex:1; padding:5px 4px; background:#ffffff; color:#334155; border:1px solid #cbd5e1; border-radius:7px; font-size:10.5px; font-weight:800; text-align:center; cursor:pointer;">
+                                Galería
+                                <input type="file" id="fileGaleriaFrente" accept="image/*" onchange="procesarFotoCedula(this, 'Frente')" style="display:none;">
+                            </label>
+                        </div>
                     </div>
-                    <div style="display:flex; gap:5px; margin-top:8px;">
-                        <label style="flex:1; padding:5px 4px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:7px; font-size:10.5px; font-weight:800; text-align:center; cursor:pointer;">
-                            Cámara
-                            <input type="file" accept="image/*" capture="environment" onchange="procesarFotoCedula(this, 'Frente')" style="display:none;">
-                        </label>
-                        <label style="flex:1; padding:5px 4px; background:#ffffff; color:#334155; border:1px solid #cbd5e1; border-radius:7px; font-size:10.5px; font-weight:800; text-align:center; cursor:pointer;">
-                            Galería
-                            <input type="file" accept="image/*" onchange="procesarFotoCedula(this, 'Frente')" style="display:none;">
-                        </label>
-                    </div>
-                </div>
 
-                <!-- CUADRO COMPACTO: CÉDULA REVERSO -->
-                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:9px;">
-                    <div style="display:flex; align-items:center; gap:9px;">
-                        <label style="width:52px; height:52px; border-radius:10px; background:#e2e8f0; border:1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; flex-shrink:0;">
-                            <img id="prevCedulaReverso" src="{{ f_reverso }}"
-                                 style="width:100%; height:100%; object-fit:cover; display:{{ 'block' if f_reverso else 'none' }};">
-                            <div id="placeholderCedulaReverso" style="display:{{ 'none' if f_reverso else 'flex' }}; align-items:center; justify-content:center; color:#475569;">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <!-- CÉDULA REVERSO -->
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:9px;">
+                        <div style="display:flex; align-items:center; gap:9px;">
+                            <div onclick="abrirCamaraIntegrada('Reverso')" style="width:52px; height:52px; border-radius:10px; background:#e2e8f0; border:1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; flex-shrink:0;">
+                                <img id="prevCedulaReverso" src="{{ f_reverso }}"
+                                     style="width:100%; height:100%; object-fit:cover; display:{{ 'block' if f_reverso else 'none' }};">
+                                <div id="placeholderCedulaReverso" style="display:{{ 'none' if f_reverso else 'flex' }}; align-items:center; justify-content:center; color:#475569;">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                </div>
                             </div>
-                            <input type="file" accept="image/*" capture="environment" onchange="procesarFotoCedula(this, 'Reverso')" style="display:none;">
-                        </label>
-                        <div>
-                            <div style="font-size:12px; font-weight:800; color:#0f172a;">Reverso</div>
-                            <div onclick="const s=document.getElementById('prevCedulaReverso').src; if(s && s.startsWith('data:image')) verFotoAmpliada(s);"
-                                 style="font-size:10.5px; color:#1d4ed8; font-weight:700; cursor:pointer; margin-top:2px;">
-                                {{ 'Ver foto' if f_reverso else 'Mostrar' }}
+                            <div>
+                                <div style="font-size:12px; font-weight:800; color:#0f172a;">Reverso</div>
+                                <div id="lblVerReverso" onclick="const s=document.getElementById('prevCedulaReverso').src; if(s && s.startsWith('data:image')) verFotoAmpliada(s);"
+                                     style="font-size:10.5px; color:#1d4ed8; font-weight:700; cursor:pointer; margin-top:2px;">
+                                    {{ 'Ver foto' if f_reverso else 'Mostrar' }}
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div style="display:flex; gap:5px; margin-top:8px;">
-                        <label style="flex:1; padding:5px 4px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:7px; font-size:10.5px; font-weight:800; text-align:center; cursor:pointer;">
-                            Cámara
-                            <input type="file" accept="image/*" capture="environment" onchange="procesarFotoCedula(this, 'Reverso')" style="display:none;">
-                        </label>
-                        <label style="flex:1; padding:5px 4px; background:#ffffff; color:#334155; border:1px solid #cbd5e1; border-radius:7px; font-size:10.5px; font-weight:800; text-align:center; cursor:pointer;">
-                            Galería
-                            <input type="file" accept="image/*" onchange="procesarFotoCedula(this, 'Reverso')" style="display:none;">
-                        </label>
+                        <div style="display:flex; gap:5px; margin-top:8px;">
+                            <button type="button" onclick="abrirCamaraIntegrada('Reverso')" style="flex:1; padding:5px 4px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:7px; font-size:10.5px; font-weight:800; text-align:center; cursor:pointer;">
+                                Cámara
+                            </button>
+                            <label style="flex:1; padding:5px 4px; background:#ffffff; color:#334155; border:1px solid #cbd5e1; border-radius:7px; font-size:10.5px; font-weight:800; text-align:center; cursor:pointer;">
+                                Galería
+                                <input type="file" id="fileGaleriaReverso" accept="image/*" onchange="procesarFotoCedula(this, 'Reverso')" style="display:none;">
+                            </label>
+                        </div>
                     </div>
                 </div>
-            </div>
             </div>
 
             <!-- TARJETA 4: GEOLOCALIZACIÓN Y GUARDADO -->
@@ -1883,6 +1878,102 @@ CONTENIDO_HTML = """
             </div>
         </form>
     </div>
+
+    <!-- MODAL CÁMARA INTEGRADA (EVITA CIERRE POR MEMORIA EN ANDROID) -->
+    <div id="modalCamaraIntegrada" style="display:none; position:fixed; inset:0; background:#000000; z-index:99999; flex-direction:column; justify-content:space-between;">
+        <div style="padding:14px 16px; display:flex; justify-content:space-between; align-items:center; color:#ffffff; background:rgba(0,0,0,0.6);">
+            <span id="titCamaraIntegrada" style="font-size:14px; font-weight:800;">Foto Cédula</span>
+            <button type="button" onclick="cerrarCamaraIntegrada()" style="background:rgba(255,255,255,0.2); color:#fff; border:none; border-radius:8px; padding:6px 12px; font-weight:800; cursor:pointer;">Cerrar</button>
+        </div>
+        <div style="flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;">
+            <video id="videoCamaraAvanta" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
+            <div style="position:absolute; width:86%; max-width:360px; aspect-ratio:1.58/1; border:2px dashed rgba(255,255,255,0.85); border-radius:14px; box-shadow:0 0 0 9999px rgba(0,0,0,0.45); pointer-events:none;"></div>
+        </div>
+        <div style="padding:20px; display:flex; justify-content:center; background:rgba(0,0,0,0.75);">
+            <button type="button" onclick="capturarFotoIntegrada()" style="width:68px; height:68px; border-radius:50%; background:#ffffff; border:5px solid #38bdf8; cursor:pointer;"></button>
+        </div>
+    </div>
+
+    <script>
+    let _streamCamara = null;
+    let _ladoCamara = 'Frente';
+
+    async function abrirCamaraIntegrada(lado) {
+        _ladoCamara = lado;
+        document.getElementById('titCamaraIntegrada').innerText = 'Cédula (' + lado + ')';
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            document.getElementById('fileGaleria' + lado).click();
+            return;
+        }
+        try {
+            _streamCamara = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                audio: false
+            });
+            const video = document.getElementById('videoCamaraAvanta');
+            video.srcObject = _streamCamara;
+            document.getElementById('modalCamaraIntegrada').style.display = 'flex';
+        } catch (err) {
+            document.getElementById('fileGaleria' + lado).click();
+        }
+    }
+
+    function cerrarCamaraIntegrada() {
+        if (_streamCamara) {
+            _streamCamara.getTracks().forEach(t => t.stop());
+            _streamCamara = null;
+        }
+        document.getElementById('modalCamaraIntegrada').style.display = 'none';
+    }
+
+    function capturarFotoIntegrada() {
+        const video = document.getElementById('videoCamaraAvanta');
+        if (!video.videoWidth) return;
+        const maxW = 1000;
+        const escala = Math.min(1, maxW / video.videoWidth);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(video.videoWidth * escala);
+        canvas.height = Math.round(video.videoHeight * escala);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+
+        document.getElementById('inputFotoCedula' + _ladoCamara).value = dataUrl;
+        const prev = document.getElementById('prevCedula' + _ladoCamara);
+        prev.src = dataUrl;
+        prev.style.display = 'block';
+        document.getElementById('placeholderCedula' + _ladoCamara).style.display = 'none';
+        const lbl = document.getElementById('lblVer' + _ladoCamara);
+        if (lbl) lbl.innerText = 'Ver foto';
+        cerrarCamaraIntegrada();
+    }
+
+    // Autoguardado del formulario (solo en Nuevo Crédito)
+    const _ES_NUEVO_CRED = {{ 'true' if vista == 'nuevo' else 'false' }};
+    const _KEY_BORRADOR = 'avanta_borrador_nuevo_credito';
+    function limpiarBorradorCredito() {
+        try { localStorage.removeItem(_KEY_BORRADOR); } catch (e) {}
+    }
+    if (_ES_NUEVO_CRED) {
+        const _form = document.getElementById('formNuevoCredito');
+        const _campos = ['nombre', 'telefono', 'identificacion', 'direccion', 'referencia', 'monto', 'interes_porcentaje', 'cuotas', 'fecha_inicio'];
+        try {
+            const saved = JSON.parse(localStorage.getItem(_KEY_BORRADOR) || '{}');
+            _campos.forEach(n => {
+                const el = _form.querySelector('[name="' + n + '"]');
+                if (el && saved[n]) el.value = saved[n];
+            });
+            if (typeof calcularCuota === 'function') calcularCuota();
+        } catch (e) {}
+        _form.addEventListener('input', () => {
+            const data = {};
+            _campos.forEach(n => {
+                const el = _form.querySelector('[name="' + n + '"]');
+                if (el) data[n] = el.value;
+            });
+            try { localStorage.setItem(_KEY_BORRADOR, JSON.stringify(data)); } catch (e) {}
+        });
+    }
+    </script>
 
 {% elif vista == 'balance' or vista == 'gastos' %}
     <div style="padding:6px 4px 28px 4px;">
@@ -5842,12 +5933,12 @@ def dashboard_principal():
                 FROM clientes c
                 WHERE c.ruta_id = %s AND c.estado = 'Activo'
                   AND (
-                      EXISTS (
+                      COALESCE(c.enrutado_forzado, 0) = 1
+                      OR EXISTS (
                           SELECT 1 FROM pagos p_hoy
                           WHERE p_hoy.cliente_id = c.id
                             AND p_hoy.pagado = 1
                             AND (CAST(p_hoy.fecha_pago_real AS TEXT) LIKE %s OR LEFT(COALESCE(p_hoy.fecha_pago_real::text, ''), 19) >= %s)
-
                       )
                       OR (
                           COALESCE(NULLIF(TRIM(c.fecha_inicio::text), '')::date, CURRENT_DATE) <= CAST(%s AS DATE)
@@ -7757,7 +7848,7 @@ def api_clientes_forzar_enrutado():
     try:
         with conn.cursor() as cursor:
             # 🛡️ FIJADO: Actualización con liberación segura de recursos en el pool de Neon
-            cursor.execute("UPDATE clientes SET enrutado_forzado = 1 WHERE id = %s AND ruta_id = %s", (c_id, int(session.get("ruta_id") or 0)))
+            cursor.execute("UPDATE clientes SET enrutado_forzado = 1, fecha_gestion = NULL WHERE id = %s AND ruta_id = %s", (c_id, int(session.get("ruta_id") or 0)))
         conn.commit()
     except Exception as e:
         print(f"Error crítico al forzar enrutamiento anticipado: {e}")
