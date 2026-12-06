@@ -1698,24 +1698,16 @@ CONTENIDO_HTML = """
                 </div>
 
                 <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:5px;">Frecuencia de Cobro</label>
-                <input type="hidden" name="frecuencia" id="inputFreqCredito" value="Diaria">
+                {% set freq_def = (cliente.frecuencia if (vista == 'renovar' and cliente and cliente.frecuencia) else 'Diaria') %}
+                <input type="hidden" name="frecuencia" id="inputFreqCredito" value="{{ freq_def }}">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:13px;">
-                    <div id="btnFreqDiaria" class="btn-freq-cred" onclick="seleccionarFreqCredito('Diaria')"
-                         style="padding:11px; border-radius:10px; border:2px solid #0f2b5c; background:#0f2b5c; color:#ffffff; font-size:13px; font-weight:800; text-align:center; cursor:pointer; user-select:none;">
-                        Diaria
+                    {% for f_opt in ['Diaria', 'Semanal', 'Quincenal', 'Mensual'] %}
+                    {% set es_sel = (freq_def == f_opt) %}
+                    <div id="btnFreq{{ f_opt }}" class="btn-freq-cred" onclick="seleccionarFreqCredito('{{ f_opt }}')"
+                         style="padding:11px; border-radius:10px; border:{{ '2px solid #0f2b5c' if es_sel else '1.5px solid #cbd5e1' }}; background:{{ '#0f2b5c' if es_sel else '#f8fafc' }}; color:{{ '#ffffff' if es_sel else '#475569' }}; font-size:13px; font-weight:{{ '800' if es_sel else '700' }}; text-align:center; cursor:pointer; user-select:none;">
+                        {{ f_opt }}
                     </div>
-                    <div id="btnFreqSemanal" class="btn-freq-cred" onclick="seleccionarFreqCredito('Semanal')"
-                         style="padding:11px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#475569; font-size:13px; font-weight:700; text-align:center; cursor:pointer; user-select:none;">
-                        Semanal
-                    </div>
-                    <div id="btnFreqQuincenal" class="btn-freq-cred" onclick="seleccionarFreqCredito('Quincenal')"
-                         style="padding:11px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#475569; font-size:13px; font-weight:700; text-align:center; cursor:pointer; user-select:none;">
-                        Quincenal
-                    </div>
-                    <div id="btnFreqMensual" class="btn-freq-cred" onclick="seleccionarFreqCredito('Mensual')"
-                         style="padding:11px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#475569; font-size:13px; font-weight:700; text-align:center; cursor:pointer; user-select:none;">
-                        Mensual
-                    </div>
+                    {% endfor %}
                 </div>
 
                 <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:5px;">Cobertura de Microseguro</label>
@@ -4518,7 +4510,7 @@ function abrirTicketCreditoDesdeExp() {
     mostrarTicketAvanta({
         tipo: 'credito',
         cliente: d.cliente,
-        cedula: d.cedula,
+        identificacion: d.cedula,
         telefono: d.telefono,
         direccion: d.direccion,
         referencia: d.referencia,
@@ -4813,6 +4805,7 @@ function toggleEdicionPerfil(clienteId) {
     } else {
         const payload = {
             nombre: document.getElementById('perf_nombre').value,
+            identificacion: document.getElementById('perf_cedula').value,
             telefono: document.getElementById('perf_telefono').value,
             direccion: document.getElementById('perf_direccion').value,
             referencia: document.getElementById('perf_referencia').value
@@ -6938,14 +6931,15 @@ def api_actualizar_cliente(cliente_id):
             
             # Actualizamos estrictamente tus campos oficiales, sin fiador
             cursor.execute("""
-                UPDATE clientes 
-                SET nombre = %s, telefono = %s, direccion = %s, referencia = %s
+                UPDATE clientes
+                SET nombre = %s, identificacion = %s, telefono = %s, direccion = %s, referencia = %s
                 WHERE nombre = %s
             """, (
-                data.get("nombre").strip(),
-                data.get("telefono").strip(),
-                data.get("direccion").strip(),
-                data.get("referencia", "").strip(),
+                (data.get("nombre") or "").strip(),
+                (data.get("identificacion") or "").strip(),
+                (data.get("telefono") or "").strip(),
+                (data.get("direccion") or "").strip(),
+                (data.get("referencia") or "").strip(),
                 nombre_anterior
             ))
         conn.commit()
