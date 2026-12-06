@@ -234,7 +234,11 @@ def obtener_permisos_ruta(conn, rid):
     """Lee en tiempo real los permisos y topes configurados por el dueño para esta ruta."""
     permisos = {
         "puede_crear_creditos": 1,
+        "puede_renovar_creditos": 1,
         "puede_registrar_gastos": 1,
+        "puede_revertir_pagos": 1,
+        "puede_enrutar_manual": 1,
+        "puede_cerrar_caja": 1,
         "tope_credito": Decimal("0.00"),
         "tope_gasto_diario": Decimal("0.00"),
     }
@@ -242,7 +246,11 @@ def obtener_permisos_ruta(conn, rid):
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT COALESCE(puede_crear_creditos, 1) AS puede_crear_creditos,
+                       COALESCE(puede_renovar_creditos, 1) AS puede_renovar_creditos,
                        COALESCE(puede_registrar_gastos, 1) AS puede_registrar_gastos,
+                       COALESCE(puede_revertir_pagos, 1) AS puede_revertir_pagos,
+                       COALESCE(puede_enrutar_manual, 1) AS puede_enrutar_manual,
+                       COALESCE(puede_cerrar_caja, 1) AS puede_cerrar_caja,
                        COALESCE(tope_credito, 0) AS tope_credito,
                        COALESCE(tope_gasto_diario, 0) AS tope_gasto_diario
                 FROM rutas WHERE id = %s
@@ -251,7 +259,11 @@ def obtener_permisos_ruta(conn, rid):
             if row:
                 d = dict(row)
                 permisos["puede_crear_creditos"] = int(d.get("puede_crear_creditos", 1))
+                permisos["puede_renovar_creditos"] = int(d.get("puede_renovar_creditos", 1))
                 permisos["puede_registrar_gastos"] = int(d.get("puede_registrar_gastos", 1))
+                permisos["puede_revertir_pagos"] = int(d.get("puede_revertir_pagos", 1))
+                permisos["puede_enrutar_manual"] = int(d.get("puede_enrutar_manual", 1))
+                permisos["puede_cerrar_caja"] = int(d.get("puede_cerrar_caja", 1))
                 permisos["tope_credito"] = Decimal(str(d.get("tope_credito") or "0"))
                 permisos["tope_gasto_diario"] = Decimal(str(d.get("tope_gasto_diario") or "0"))
     except Exception as e:
@@ -7301,11 +7313,6 @@ def guardar_nuevo_cliente():
 
             rid = int(session.get("ruta_id") or 1)
             permisos = obtener_permisos_ruta(conn, rid)
-            if permisos["puede_crear_creditos"] == 0:
-                return jsonify({
-                    "status": "error",
-                    "message": "El administrador ha bloqueado la creación de créditos en esta ruta."
-                }), 403
 
             if permisos["tope_credito"] > 0 and monto > permisos["tope_credito"]:
                 return jsonify({
@@ -7357,6 +7364,18 @@ def guardar_nuevo_cliente():
                     prev_cli = cursor.fetchone()
 
             es_renovacion = bool((cliente_id_renovacion and cliente_id_renovacion.isdigit()) or prev_cli)
+
+            # Validación independiente de permisos (Crédito Nuevo vs Renovación)
+            if es_renovacion and permisos["puede_renovar_creditos"] == 0:
+                return jsonify({
+                    "status": "error",
+                    "message": "El administrador ha bloqueado las renovaciones de crédito en esta ruta."
+                }), 403
+            if not es_renovacion and permisos["puede_crear_creditos"] == 0:
+                return jsonify({
+                    "status": "error",
+                    "message": "El administrador ha bloqueado la creación de créditos nuevos en esta ruta."
+                }), 403
 
             orden_asignado = None
             if prev_cli:
@@ -7768,6 +7787,8 @@ def seccion_agregar_lista():
     
     rid = int(session.get("ruta_id") or 1)
     conn = get_db()
+    permisos = obtener_permisos_ruta(conn, rid)
+    puede_enrutar = permisos["puede_enrutar_manual"]
     try:
         with conn.cursor() as cursor:
             cursor.execute("""
@@ -7789,11 +7810,17 @@ def seccion_agregar_lista():
     html_sincro = """
     <div style="padding:6px 4px 28px 4px;">
 
+        {% if not puede_enrutar %}
+        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:10px 12px; margin-bottom:12px; display:flex; align-items:center; gap:8px; text-align:left;">
+            <span style="font-size:12px; color:#991b1b; font-weight:700; line-height:1.3;">🔒 El administrador ha bloqueado el enrutamiento manual en esta ruta.</span>
+        </div>
+        {% else %}
         <!-- Nota Informativa -->
         <div style="background:#eff6ff; border:1px solid #dbeafe; border-radius:10px; padding:9px 12px; margin-bottom:12px; display:flex; align-items:center; gap:8px; text-align:left;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             <span style="font-size:11.5px; color:#1e3a8a; font-weight:600; line-height:1.3;">Selecciona un cliente semanal que desee adelantar su cuota hoy para habilitarlo en tu tablero principal.</span>
         </div>
+        {% endif %}
 
         <!-- Buscador Instantáneo -->
         <div style="position:relative; margin-bottom:10px;">
@@ -7858,6 +7885,10 @@ def seccion_agregar_lista():
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                             En Ruta Hoy
                         </span>
+                    {% elif not puede_enrutar %}
+                        <span style="display:inline-flex; align-items:center; gap:4px; background:#f1f5f9; border:1px solid #cbd5e1; color:#64748b; font-size:11px; font-weight:800; padding:7px 10px; border-radius:9px;">
+                            Bloqueado
+                        </span>
                     {% else %}
                         <form action="/api/clientes/forzar_enrutado" method="POST" style="margin:0;">
                             <input type="hidden" name="cliente_forzar_id" value="{{ c.id }}">
@@ -7878,7 +7909,7 @@ def seccion_agregar_lista():
     </div>
     """
 
-    contexto = dict(todos=todos_procesados, total_semanales=total_semanales)
+    contexto = dict(todos=todos_procesados, total_semanales=total_semanales, puede_enrutar=puede_enrutar)
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return render_template_string(html_sincro, **contexto)
@@ -7893,6 +7924,9 @@ def api_clientes_forzar_enrutado():
     hoy_str = date.today().isoformat()
     
     conn = get_db()
+    rid = int(session.get("ruta_id") or 1)
+    if obtener_permisos_ruta(conn, rid)["puede_enrutar_manual"] == 0:
+        return redirect("/menu/agregar_lista")
     try:
         with conn.cursor() as cursor:
             # 🛡️ FIJADO: Actualización con liberación segura de recursos en el pool de Neon
@@ -8883,6 +8917,12 @@ def api_revertir_gestion(tipo, id_str):
         with conn.cursor() as cursor:
             if tipo == "pago":
                 rid = int(session.get("ruta_id") or 0)
+                permisos = obtener_permisos_ruta(conn, rid)
+                if permisos["puede_revertir_pagos"] == 0:
+                    return jsonify({
+                        "status": "error",
+                        "message": "El administrador ha bloqueado la reversión o edición de pagos en esta ruta."
+                    }), 403
                 pago_ids = [int(x) for x in id_str.split(",") if x.strip()]
                 cliente_afectado = None
 
@@ -9044,6 +9084,16 @@ def api_procesar_cierre_caja():
     if not session.get("autenticado"):
         return redirect("/login")
 
+    conn = get_db()
+    rid = int(session.get("ruta_id") or 1)
+    if obtener_permisos_ruta(conn, rid)["puede_cerrar_caja"] == 0:
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest" or request.is_json:
+            return jsonify({
+                "status": "error",
+                "message": "El administrador ha bloqueado el cierre de caja para esta ruta."
+            }), 403
+        return redirect("/balance")
+
     import json as _json_cierre
     efectivo_sistema = Decimal(request.form.get("efectivo_sistema", "0.00")).quantize(Decimal("0.01"))
     efectivo_real = Decimal(request.form.get("efectivo_real", "0.00")).quantize(Decimal("0.01"))
@@ -9063,9 +9113,7 @@ def api_procesar_cierre_caja():
         "detalle": detalle_texto
     })
 
-    conn = get_db()
     try:
-        rid = int(session.get("ruta_id") or 1)
         hoy_ec = ahora_local().date()
         hoy_ec_iso = hoy_ec.isoformat()
 
