@@ -8863,8 +8863,7 @@ def seccion_pagos_hoy():
 def api_revertir_gestion(tipo, id_str):
     if not session.get("autenticado"):
         return jsonify({"status": "error", "message": "No autorizado"})
-        
-    hoy_str = date.today().isoformat()
+
     conn = get_db()
     try:
         with conn.cursor() as cursor:
@@ -8883,6 +8882,45 @@ def api_revertir_gestion(tipo, id_str):
                         cliente_afectado = res_cl["cliente_id"] if isinstance(res_cl, dict) else res_cl[0]
 
                 if cliente_afectado:
+                    cursor.execute("""
+                        SELECT id, nombre, identificacion, estado, monto_total,
+                               COALESCE((SELECT SUM(valor_pagado) FROM pagos WHERE cliente_id = clientes.id), 0) AS pagado
+                        FROM clientes
+                        WHERE id = %s AND ruta_id = %s
+                    """, (cliente_afectado, rid))
+                    row_ca = cursor.fetchone()
+                    if row_ca:
+                        d_ca = dict(row_ca)
+                        saldo_ca = Decimal(str(d_ca.get("monto_total") or "0")) - Decimal(str(d_ca.get("pagado") or "0"))
+                        estaba_cancelado = (str(d_ca.get("estado") or "") == "Inactivo") or (saldo_ca <= Decimal("0.01"))
+
+                        ya_renovado = False
+                        nom_ca = str(d_ca.get("nombre") or "").strip().lower()
+                        ced_ca = str(d_ca.get("identificacion") or "").strip()
+                        if nom_ca:
+                            cursor.execute("""
+                                SELECT 1 FROM clientes
+                                WHERE ruta_id = %s AND id > %s AND LOWER(TRIM(nombre)) = %s
+                                LIMIT 1
+                            """, (rid, cliente_afectado, nom_ca))
+                            if cursor.fetchone():
+                                ya_renovado = True
+                        if not ya_renovado and ced_ca and len(ced_ca) >= 8 and ced_ca not in ("0000000000", "1111111111", "1234567890"):
+                            cursor.execute("""
+                                SELECT 1 FROM clientes
+                                WHERE ruta_id = %s AND id > %s AND TRIM(identificacion) = %s
+                                LIMIT 1
+                            """, (rid, cliente_afectado, ced_ca))
+                            if cursor.fetchone():
+                                ya_renovado = True
+
+                        if estaba_cancelado and ya_renovado:
+                            conn.rollback()
+                            return jsonify({
+                                "status": "error",
+                                "message": "No se puede revertir un crédito ya cancelado y renovado."
+                            })
+
                     # 1. Obtenemos y eliminamos el último abono registrado en el balance para saber el monto EXACTO a revertir
                     cursor.execute(
                         """
