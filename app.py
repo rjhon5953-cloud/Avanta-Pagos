@@ -7177,7 +7177,6 @@ def guardar_nuevo_cliente():
     if not session.get("autenticado"):
         return jsonify({"status": "error", "message": "No autorizado"}), 401
 
-    # 1. CAPTURA DE VARIABLES CON LOS NOMBRES EXACTOS DEL FORMULARIO
     nombre = request.form.get("nombre", "").strip()
     telefono = request.form.get("telefono", "").strip()
     direccion = request.form.get("direccion", "").strip()
@@ -7186,10 +7185,9 @@ def guardar_nuevo_cliente():
     foto_cedula_frente = request.form.get("foto_cedula_frente", "").strip()
     foto_cedula_reverso = request.form.get("foto_cedula_reverso", "").strip()
     cliente_id_renovacion = request.form.get("cliente_id", "").strip()
-    
+
     try:
         monto = Decimal(request.form.get("monto", "0"))
-        # 📌 CORREGIDO: Se acopla al 'interes_defecto' del maestro de Neon
         interes_porcentaje = Decimal(request.form.get("interes_porcentaje", "20"))
         cuotas = int(request.form.get("cuotas", "1"))
     except Exception:
@@ -7202,12 +7200,11 @@ def guardar_nuevo_cliente():
         "quincenal": "Quincenal",
         "mensual": "Mensual",
     }.get(raw_freq, "Diaria")
-    # 📌 CORREGIDO: Se empareja con el name real de tus opciones HTML
     aplica_seguro = request.form.get("aplicar_seguro", "NO")
-    
-    latitud = request.form.get("latitud", "")
-    longitud = request.form.get("longitud", "")
-    
+
+    latitud = request.form.get("latitud", "").strip()
+    longitud = request.form.get("longitud", "").strip()
+
     fecha_inicio_str = request.form.get("fecha_inicio", ahora_local().date().isoformat())
     try:
         fecha_inicio_dt = datetime.strptime(fecha_inicio_str, "%Y-%m-%d").date()
@@ -7219,13 +7216,16 @@ def guardar_nuevo_cliente():
     monto_interes = monto * (interes_porcentaje / Decimal("100"))
     monto_total = monto + monto_interes
     valor_cuota = round(monto_total / Decimal(str(cuotas)), 2)
-    
-    fecha_vencimiento_dt = calcular_fecha(fecha_inicio_dt, cuotas - 1, frecuencia)
+
+    try:
+        fecha_vencimiento_dt = calcular_fecha(fecha_inicio_dt, cuotas - 1, frecuencia)
+    except Exception:
+        salto_v = 7 if frecuencia == "Semanal" else 1
+        fecha_vencimiento_dt = fecha_inicio_dt + timedelta(days=(cuotas - 1) * salto_v)
 
     conn = get_db()
     try:
         with conn.cursor() as cursor:
-            # 🛡️ MÓDULO MICROSEGURO MULTI-OPCIÓN CONTABLE
             microseguro_valor = Decimal("0.00")
             if aplica_seguro != "NO" and monto > 0:
                 if aplica_seguro == "2":
@@ -7236,7 +7236,7 @@ def guardar_nuevo_cliente():
                     raw_val = request.form.get("microseguro_manual_valor", "0")
                     raw_val = raw_val.strip() if raw_val else "0"
                     microseguro_valor = round(Decimal(raw_val if raw_val != "" else "0"), 2)
-                    
+
             rid = int(session.get("ruta_id") or 1)
             permisos = obtener_permisos_ruta(conn, rid)
             if permisos["puede_crear_creditos"] == 0:
@@ -7250,11 +7250,76 @@ def guardar_nuevo_cliente():
                     "status": "error",
                     "message": f"El monto excede el tope máximo autorizado por crédito ({permisos['tope_credito']:.2f})."
                 }), 403
+
+            # Bloqueo: No permitir crédito nuevo si el cliente ya tiene un crédito activo con saldo pendiente
+            if not (cliente_id_renovacion and cliente_id_renovacion.isdigit()):
+                if identificacion and len(identificacion) >= 8 and identificacion not in ("0000000000", "1111111111", "1234567890"):
+                    cursor.execute("""
+                        SELECT c.id, c.nombre, c.monto_total,
+                               COALESCE((SELECT SUM(valor_pagado) FROM pagos WHERE cliente_id = c.id), 0) AS pagado
+                        FROM clientes c
+                        WHERE c.ruta_id = %s AND TRIM(c.identificacion) = %s AND c.estado = 'Activo'
+                    """, (rid, identificacion))
+                    for dup in cursor.fetchall():
+                        d_row = dict(dup) if isinstance(dup, dict) else {"id": dup[0], "nombre": dup[1], "monto_total": dup[2], "pagado": dup[3]}
+                        saldo_dup = Decimal(str(d_row["monto_total"] or "0")) - Decimal(str(d_row["pagado"] or "0"))
+                        if saldo_dup > Decimal("0.01"):
+                            return jsonify({
+                                "status": "error",
+                                "message": f"El cliente {d_row['nombre']} ya tiene un crédito activo con saldo pendiente de ${saldo_dup:.2f}. Debe liquidarlo antes de conceder otro."
+                            }), 400
+
+            # Detectar si es renovación (por cliente_id o por historial previo en esta ruta) y heredar datos base
+            prev_cli = None
+            if cliente_id_renovacion and cliente_id_renovacion.isdigit():
+                cursor.execute("""
+                    SELECT id, orden, latitud, longitud, foto_cedula_frente, foto_cedula_reverso
+                    FROM clientes WHERE id = %s AND ruta_id = %s LIMIT 1
+                """, (int(cliente_id_renovacion), rid))
+                prev_cli = cursor.fetchone()
+
+            if not prev_cli:
+                if identificacion and len(identificacion) >= 8 and identificacion not in ("0000000000", "1111111111", "1234567890"):
+                    cursor.execute("""
+                        SELECT id, orden, latitud, longitud, foto_cedula_frente, foto_cedula_reverso
+                        FROM clientes WHERE ruta_id = %s AND TRIM(identificacion) = %s
+                        ORDER BY id DESC LIMIT 1
+                    """, (rid, identificacion))
+                    prev_cli = cursor.fetchone()
+                if not prev_cli and nombre:
+                    cursor.execute("""
+                        SELECT id, orden, latitud, longitud, foto_cedula_frente, foto_cedula_reverso
+                        FROM clientes WHERE ruta_id = %s AND LOWER(TRIM(nombre)) = LOWER(%s)
+                        ORDER BY id DESC LIMIT 1
+                    """, (rid, nombre))
+                    prev_cli = cursor.fetchone()
+
+            es_renovacion = bool((cliente_id_renovacion and cliente_id_renovacion.isdigit()) or prev_cli)
+
+            orden_asignado = None
+            if prev_cli:
+                p_dict = dict(prev_cli)
+                orden_asignado = p_dict.get("orden")
+                if not latitud:
+                    latitud = str(p_dict.get("latitud") or "").strip()
+                if not longitud:
+                    longitud = str(p_dict.get("longitud") or "").strip()
+                if not foto_cedula_frente:
+                    foto_cedula_frente = str(p_dict.get("foto_cedula_frente") or "").strip()
+                if not foto_cedula_reverso:
+                    foto_cedula_reverso = str(p_dict.get("foto_cedula_reverso") or "").strip()
+
+            if orden_asignado is None:
+                cursor.execute("SELECT COALESCE(MAX(orden), 0) AS max_o FROM clientes WHERE ruta_id = %s", (rid,))
+                res_orden = cursor.fetchone()
+                max_orden = int(res_orden["max_o"]) if res_orden and res_orden["max_o"] is not None else 0
+                orden_asignado = max_orden + 1
+
             cursor.execute("SELECT valor FROM configuracion WHERE llave = 'fecha_jornada_activa' AND ruta_id = %s", (rid,))
             row_fja = cursor.fetchone()
             turno_balance_cred = str(dict(row_fja).get("valor") if row_fja else ahora_local().date().isoformat()).strip()
 
-            # 🛡️ 1. Inserción limpia del microseguro en el turno activo
+            # 1. Inserción del microseguro en el turno activo
             if microseguro_valor > 0:
                 concepto_seguro = f"🛡️ RECAUDO MICROSEGURO - CLIENTE: {nombre}"
                 cursor.execute(
@@ -7265,8 +7330,7 @@ def guardar_nuevo_cliente():
                     (concepto_seguro, microseguro_valor, turno_balance_cred, rid)
                 )
 
-            # 💸 2. ÚNICO ASIENTO DE EGRESO DE CAPITAL en el turno activo
-            es_renovacion = bool(cliente_id_renovacion and cliente_id_renovacion.isdigit())
+            # 2. Asiento de egreso de capital en el turno activo
             concepto_egreso = (
                 f"💸 CAPITAL ENTREGADO EN RENOVACIÓN - CLIENTE: {nombre}"
                 if es_renovacion
@@ -7279,74 +7343,19 @@ def guardar_nuevo_cliente():
                 """,
                 (concepto_egreso, monto, turno_balance_cred, rid)
             )
-            # 📊 3. Calcular posición secuencial de enrutamiento (Blindado contra DictRow)
-            cursor.execute("SELECT COALESCE(MAX(orden), 0) FROM clientes WHERE ruta_id = %s", (rid,))
-            res_orden = cursor.fetchone()
-            
-            if res_orden is None:
-                max_orden = 0
-            elif isinstance(res_orden, dict):
-                max_orden = int(res_orden.get('coalesce') if res_orden.get('coalesce') is not None else 0)
-            elif hasattr(res_orden, 'keys'):
-                max_orden = int(res_orden[0]) if res_orden[0] is not None else 0
-            else:
-                # Si viene como tupla/lista tradicional
-                max_orden = int(res_orden[0]) if res_orden and res_orden[0] is not None else 0
 
-            try:
-                fecha_vencimiento_dt = calcular_fecha(fecha_inicio_dt, cuotas - 1, frecuencia)
-            except Exception:
-                from datetime import timedelta as _td
-                salto_v = 7 if frecuencia == "Semanal" else 1
-                fecha_vencimiento_dt = fecha_inicio_dt + _td(days=(cuotas - 1) * salto_v)
+            # 3. Siempre insertar un registro nuevo para conservar intacto el crédito anterior y sus pagos de hoy
+            cursor.execute(
+                """
+                INSERT INTO clientes (orden, nombre, telefono, direccion, referencia, identificacion, monto, interes_porcentaje, monto_total, cuotas, frecuencia, valor_cuota, fecha_inicio, fecha_vencimiento, estado, latitud, longitud, foto_cedula_frente, foto_cedula_reverso, ruta_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Activo', %s, %s, %s, %s, %s) RETURNING id
+                """,
+                (orden_asignado, nombre, telefono, direccion, referencia, identificacion, monto, interes_porcentaje, monto_total, cuotas, frecuencia, valor_cuota, fecha_inicio_dt.isoformat(), fecha_vencimiento_dt.isoformat(), latitud, longitud, foto_cedula_frente, foto_cedula_reverso, rid)
+            )
+            res_id = cursor.fetchone()
+            cliente_id = res_id["id"] if isinstance(res_id, dict) else res_id[0]
 
-            # Bloqueo: No permitir conceder crédito nuevo si el cliente ya tiene crédito activo con saldo pendiente
-            if not (cliente_id_renovacion and cliente_id_renovacion.isdigit()):
-                if identificacion and len(identificacion.strip()) >= 8 and identificacion.strip() not in ("0000000000", "1111111111", "1234567890"):
-                    cursor.execute("""
-                        SELECT c.id, c.nombre, c.monto_total,
-                               COALESCE((SELECT SUM(valor_pagado) FROM pagos WHERE cliente_id = c.id), 0) AS pagado
-                        FROM clientes c
-                        WHERE c.ruta_id = %s AND TRIM(c.identificacion) = %s AND c.estado = 'Activo'
-                        """, (rid, identificacion.strip()))
-                    for dup in cursor.fetchall():
-                        d_row = dict(dup) if isinstance(dup, dict) else {"id": dup[0], "nombre": dup[1], "monto_total": dup[2], "pagado": dup[3]}
-                        saldo_dup = Decimal(str(d_row["monto_total"] or "0")) - Decimal(str(d_row["pagado"] or "0"))
-                        if saldo_dup > Decimal("0.01"):
-                            return jsonify({
-                                "status": "error",
-                                "message": f"El cliente {d_row['nombre']} ya tiene un crédito activo con saldo pendiente de ${saldo_dup:.2f}. Debe liquidarlo antes de conceder otro."
-                            }), 400
-
-            if cliente_id_renovacion and cliente_id_renovacion.isdigit():
-                cliente_id = int(cliente_id_renovacion)
-                cursor.execute(
-                    """
-                    UPDATE clientes
-                    SET nombre = %s, telefono = %s, direccion = %s, referencia = %s, identificacion = %s,
-                        monto = %s, interes_porcentaje = %s, monto_total = %s, cuotas = %s, frecuencia = %s,
-                        valor_cuota = %s, fecha_inicio = %s, fecha_vencimiento = %s, estado = 'Activo', fecha_gestion = NULL,
-                        latitud = CASE WHEN %s <> '' THEN %s ELSE latitud END,
-                        longitud = CASE WHEN %s <> '' THEN %s ELSE longitud END,
-                        foto_cedula_frente = CASE WHEN %s <> '' THEN %s ELSE foto_cedula_frente END,
-                        foto_cedula_reverso = CASE WHEN %s <> '' THEN %s ELSE foto_cedula_reverso END
-                    WHERE id = %s
-                    """,
-                    (nombre, telefono, direccion, referencia, identificacion, monto, interes_porcentaje, monto_total, cuotas, frecuencia, valor_cuota, fecha_inicio_dt.isoformat(), fecha_vencimiento_dt.isoformat(), latitud, latitud, longitud, longitud, foto_cedula_frente, foto_cedula_frente, foto_cedula_reverso, foto_cedula_reverso, cliente_id)
-                )
-            else:
-                cursor.execute(
-                    """
-                    INSERT INTO clientes (orden, nombre, telefono, direccion, referencia, identificacion, monto, interes_porcentaje, monto_total, cuotas, frecuencia, valor_cuota, fecha_inicio, fecha_vencimiento, estado, latitud, longitud, foto_cedula_frente, foto_cedula_reverso, ruta_id)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Activo', %s, %s, %s, %s, %s) RETURNING id
-                    """,
-                    (max_orden + 1, nombre, telefono, direccion, referencia, identificacion, monto, interes_porcentaje, monto_total, cuotas, frecuencia, valor_cuota, fecha_inicio_dt.isoformat(), fecha_vencimiento_dt.isoformat(), latitud, longitud, foto_cedula_frente, foto_cedula_reverso, rid)
-                )
-                res_id = cursor.fetchone()
-                cliente_id = res_id["id"] if isinstance(res_id, dict) else res_id[0]
-
-            if cliente_id_renovacion and cliente_id_renovacion.isdigit(): cursor.execute("DELETE FROM pagos WHERE cliente_id = %s", (cliente_id,))
-            # Tablas de amortización protegidas contra desfases de bucle semanales
+            # 4. Generar tabla de amortización del nuevo crédito sin tocar pagos anteriores
             if cliente_id:
                 filas_pagos = []
                 acumulado = Decimal("0.00")
@@ -7367,14 +7376,14 @@ def guardar_nuevo_cliente():
                     "INSERT INTO pagos (cliente_id, numero, fecha, valor, pagado, valor_pagado, fecha_pago_real, ruta_id) VALUES %s",
                     filas_pagos
                 )
-                    
+
         conn.commit()
         return jsonify({
             "status": "ok",
             "message": "Crédito guardado exitosamente",
             "ticket": {
                 "codigo": f"{int(cliente_id):06d}",
-                "tipo_operacion": "COMPROBANTE DE RENOVACIÓN" if (cliente_id_renovacion and cliente_id_renovacion.isdigit()) else "COMPROBANTE DE CRÉDITO",
+                "tipo_operacion": "COMPROBANTE DE RENOVACIÓN" if es_renovacion else "COMPROBANTE DE CRÉDITO",
                 "cliente": nombre,
                 "telefono": telefono or "N/A",
                 "identificacion": identificacion or "N/A",
