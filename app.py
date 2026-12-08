@@ -1949,6 +1949,51 @@ CONTENIDO_HTML = """
                 </div>
             </div>
 
+        <!-- BOTÓN PARA VER TRANSFERENCIAS DEL DÍA -->
+        <button type="button" onclick="document.getElementById('modalTransfCobrador').style.display='flex'"
+                style="width:100%; display:flex; justify-content:space-between; align-items:center; background:#f0f9ff; border:1px solid #bae6fd; border-radius:12px; padding:11px 14px; margin:10px 0; cursor:pointer;">
+            <div style="text-align:left;">
+                <div style="font-size:11px; font-weight:800; color:#0369a1; text-transform:uppercase;">Transferencias de Hoy</div>
+                <div style="font-size:11.5px; color:#0284c7; font-weight:700;">{{ transferencias_list|length if transferencias_list else 0 }} cliente(s) • Tocar para ver detalle</div>
+            </div>
+            <div style="font-size:16px; font-weight:900; color:#0284c7;">
+                +${{ "%.2f"|format(total_abonos_transf|default(0)) }}
+            </div>
+        </button>
+
+        <!-- MODAL DETALLE DE TRANSFERENCIAS -->
+        <div id="modalTransfCobrador" onclick="if(event.target===this)this.style.display='none'"
+            style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+            <div style="background:#ffffff; width:100%; max-width:420px; border-radius:16px; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.25);">
+                <div style="background:#0f2b5c; color:#ffffff; padding:14px 16px; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-size:14px; font-weight:900;">Clientes por Transferencia</div>
+                        <div style="font-size:11px; opacity:0.85;">Total: +${{ "%.2f"|format(total_abonos_transf|default(0)) }} ({{ transferencias_list|length if transferencias_list else 0 }})</div>
+                    </div>
+                    <button type="button" onclick="document.getElementById('modalTransfCobrador').style.display='none'"
+                            style="background:rgba(255,255,255,0.18); color:#fff; border:none; border-radius:8px; width:30px; height:30px; font-weight:900; cursor:pointer;">✕</button>
+                </div>
+                <div style="padding:12px 14px; max-height:60vh; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
+                    {% if transferencias_list %}
+                        {% for tr in transferencias_list %}
+                        <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:9px 11px; font-size:12px;">
+                            <div style="padding-right:8px;">
+                                <div style="font-weight:800; color:#0f172a;">{{ tr.concepto }}</div>
+                                <div style="font-size:10.5px; color:#64748b;">{{ tr.fecha }}</div>
+                            </div>
+                            <div style="font-weight:900; color:#0284c7; white-space:nowrap;">+${{ "%.2f"|format(tr.monto) }}</div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div style="text-align:center; color:#94a3b8; font-size:12px; padding:18px 8px;">No hay transferencias registradas hoy.</div>
+                    {% endif %}
+                </div>
+                <div style="padding:10px 14px; border-top:1px solid #e2e8f0;">
+                    <button type="button" onclick="document.getElementById('modalTransfCobrador').style.display='none'"
+                            style="width:100%; padding:10px; background:#0f2b5c; color:#ffffff; border:none; border-radius:10px; font-weight:800; font-size:12.5px; cursor:pointer;">Cerrar</button>
+                        </div>
+                    </div>
+                </div>
             {% if gastos_list %}
                 {% for g in gastos_list %}
                 {% set es_entrada = (g.tipo == 'Entrada') %}
@@ -6897,7 +6942,7 @@ def perfil_cliente_detalle(cliente_id):
                         AND (
                             TRIM(COALESCE(c.identificacion, '')) = %s
                             OR (
-                                LOWER(TRIM(c.nombre)) = LOWER(%s)
+                                TRANSLATE(LOWER(TRIM(c.nombre)), 'áéíóúüñ', 'aeiouun') = TRANSLATE(LOWER(TRIM(%s)), 'áéíóúüñ', 'aeiouun')
                                 AND LENGTH(TRIM(COALESCE(c.identificacion, ''))) < 8
                             )
                         )
@@ -6912,7 +6957,7 @@ def perfil_cliente_detalle(cliente_id):
                            COALESCE((SELECT COUNT(*) FROM pagos WHERE cliente_id = c.id AND pagado = 0 AND fecha < %s), 0) AS cuotas_vencidas
                     FROM clientes c
                     WHERE c.ruta_id = %s
-                      AND (c.id = %s OR LOWER(TRIM(c.nombre)) = LOWER(%s))
+                        AND (c.id = %s OR TRANSLATE(LOWER(TRIM(c.nombre)), 'áéíóúüñ', 'aeiouun') = TRANSLATE(LOWER(TRIM(%s)), 'áéíóúüñ', 'aeiouun'))
                     ORDER BY c.id DESC
                 """, (hoy_str, rid, cliente_id, nombre_cli))
 
@@ -7125,6 +7170,7 @@ def seccion_balance_maestro():
     entradas_totales = Decimal("0.00")
     salidas_totales = Decimal("0.00")
     movimientos = []
+    transferencias_list = []
     estado_cierre = "Abierta"
     hoy_str = ahora_local().date().isoformat()
 
@@ -7174,8 +7220,14 @@ def seccion_balance_maestro():
                 m_val = Decimal(str(m.get("monto") or "0.00"))
 
                 if t_m in ("ingreso", "entrada", "inyeccion", "base", "abono"):
-                    if cat_m == "cobranza" and met_m == "transferencia":
+                    if cat_m == "cobranza" and "transfer" in met_m:
                         total_abonos_transf += m_val
+                        transferencias_list.append({
+                            "id": m.get("id"),
+                            "concepto": str(m.get("concepto") or "Transferencia de cliente"),
+                            "monto": float(m_val),
+                            "fecha": str(m.get("fecha") or hoy_str)
+                        })
                     else:
                         entradas_totales += m_val
                         if cat_m == "cobranza":
@@ -7203,7 +7255,7 @@ def seccion_balance_maestro():
     if total_abonos_transf > 0:
         movimientos_limpios.insert(0, {
             "id": 0, "tipo": "Entrada", "categoria": "Transferencia",
-            "concepto": "RECAUDACIÓN POR TRANSFERENCIA (NO EFECTIVO)",
+            "concepto": f"TRANSFERENCIAS ({len(transferencias_list)} clientes • NO EFECTIVO)",
             "monto": float(total_abonos_transf), "fecha": hoy_str, "comprobante": ""
         })
 
@@ -7221,6 +7273,8 @@ def seccion_balance_maestro():
         gastos_list=movimientos_limpios,
         entradas_totales=float(entradas_totales),
         salidas_totales=float(salidas_totales),
+        total_abonos_transf=float(total_abonos_transf),
+        transferencias_list=transferencias_list,
         efectivo_neto=float(efectivo_neto)
     )
 
