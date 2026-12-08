@@ -9690,6 +9690,24 @@ def pagina_descarga_avanta():
             font-size: 13px; font-weight: 900; color: #0f2b5c; text-transform: uppercase;
             letter-spacing: 0.4px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
         }
+        .feat-group {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
+            padding: 13px 14px; margin-bottom: 10px;
+        }
+        .feat-group:last-child { margin-bottom: 0; }
+        .feat-group h3 {
+            font-size: 12.5px; font-weight: 900; color: #0f2b5c; margin-bottom: 7px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .feat-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+        .feat-list li {
+            font-size: 12px; color: #334155; line-height: 1.4;
+            padding-left: 16px; position: relative;
+        }
+        .feat-list li::before {
+            content: "✓"; position: absolute; left: 0; top: 0;
+            color: #16a34a; font-weight: 900;
+        }
         .step { display: flex; gap: 12px; margin-bottom: 14px; align-items: flex-start; }
         .step:last-child { margin-bottom: 0; }
         .step-num {
@@ -9752,6 +9770,40 @@ def pagina_descarga_avanta():
 
         <div class="card">
             <div class="sec-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                ¿Qué incluye AVANTA PAGOS?
+            </div>
+
+            <div class="feat-group">
+                <h3>1. Gestión de Ruta y Créditos</h3>
+                <ul class="feat-list">
+                    <li><strong>Cobros del día:</strong> filtros por estado (Pendientes, Pagos, No pagos) y frecuencia (Diario, Semanal, Quincenal y Mensual).</li>
+                    <li><strong>Abonos flexibles:</strong> pagos en efectivo o transferencia, abonos parciales, adelanto de cuotas y registro de No Pago con motivo.</li>
+                    <li><strong>Créditos y renovaciones:</strong> cálculo automático de cuotas, microseguro opcional, fotos de cédula y ubicación GPS del cliente.</li>
+                    <li><strong>Directorio y secuencia:</strong> expediente con historial de créditos, cronograma de pagos y ordenamiento rápido de ruta.</li>
+                </ul>
+            </div>
+
+            <div class="feat-group">
+                <h3>2. Caja, Comprobantes e Impresión</h3>
+                <ul class="feat-list">
+                    <li><strong>Balance contable en vivo:</strong> control de base, entradas, gastos operativos, detalle separado de transferencias y cierre de caja diario.</li>
+                    <li><strong>Comprobantes digitales:</strong> tickets oficiales listos para enviar por WhatsApp en un clic.</li>
+                    <li><strong>Impresora térmica 58mm:</strong> impresión física directa vía Bluetooth (ESC/POS) desde el celular.</li>
+                </ul>
+            </div>
+
+            <div class="feat-group">
+                <h3>3. Seguridad y Continuidad en Calle</h3>
+                <ul class="feat-list">
+                    <li><strong>Central de riesgo:</strong> alerta automática por cédula si el cliente tiene deuda activa, mora o lista negra en otra ruta.</li>
+                    <li><strong>Modo sin conexión (Offline):</strong> permite seguir cobrando sin señal y sincroniza automáticamente al recuperar internet.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="sec-title">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f2b5c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                 Cómo instalar en 30 segundos
             </div>
@@ -9781,7 +9833,7 @@ def pagina_descarga_avanta():
             </div>
 
             <div class="note-box">
-                <strong>¿Por qué Android muestra un aviso?</strong> Es un mensaje estándar del sistema para aplicaciones empresariales privadas que se instalan directamente desde el servidor oficial de la empresa. Tus datos están respaldados en la nube.
+                <strong>¿Por qué Android muestra un aviso?</strong> Es un mensaje estándar del sistema para aplicaciones empresariales privadas que se instalan directamente desde el servidor oficial de la empresa. Tus datos se sincronizan de forma segura en la nube.
             </div>
         </div>
     </div>
