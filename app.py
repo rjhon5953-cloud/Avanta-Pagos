@@ -1673,10 +1673,13 @@ CONTENIDO_HTML = """
                     <div>
                         <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:4px;">Cédula / ID</label>
                         <input type="text" name="identificacion" value="{{ cliente.identificacion | default('') }}" placeholder="Opcional"
-                               style="width:100%; padding:11px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:14px; font-weight:600; color:#0f172a; box-sizing:border-box;">
+                                onblur="consultarCentralRiesgo(this.value)"
+                                style="width:100%; padding:11px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:14px; font-weight:600; color:#0f172a; box-sizing:border-box;">
                     </div>
                 </div>
 
+                <div id="alertaCentralRiesgo" style="display:none; margin-bottom:11px; padding:10px 12px; border-radius:10px; font-size:12px; line-height:1.45;"></div>
+                
                 <label style="font-size:11.5px; font-weight:700; color:#334155; display:block; margin-bottom:4px;">Dirección Domiciliaria</label>
                 <input type="text" name="direccion" value="{{ cliente.direccion | default('') }}" placeholder="Sector, calle principal y secundaria"
                        style="width:100%; padding:11px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13.5px; font-weight:500; color:#0f172a; margin-bottom:11px; box-sizing:border-box;">
@@ -3454,6 +3457,34 @@ const configuracionMonedaLocal = {
         });
     }
 };
+
+function consultarCentralRiesgo(cedula) {
+    const box = document.getElementById('alertaCentralRiesgo');
+    if (!box) return;
+    const ced = String(cedula || '').trim();
+    if (ced.length < 6 || !navigator.onLine) {
+        box.style.display = 'none';
+        return;
+    }
+    fetch('/api/central-riesgo?cedula=' + encodeURIComponent(ced))
+        .then(r => r.json())
+        .then(res => {
+            if (res.status !== 'ok' || !res.alertas || res.alertas.length === 0) {
+                box.style.display = 'none';
+                return;
+            }
+            const tieneBloqueo = res.alertas.some(a => a.estado === 'Lista Negra' || a.vencidas >= 3);
+            box.style.background = tieneBloqueo ? '#fef2f2' : '#fffbeb';
+            box.style.border = tieneBloqueo ? '1.5px solid #f87171' : '1.5px solid #fbbf24';
+            box.style.color = tieneBloqueo ? '#991b1b' : '#92400e';
+            box.innerHTML = '<b>⚠ ALERTA CENTRAL DE RIESGO:</b><br>' + res.alertas.map(a =>
+                `• <b>${a.nombre}</b> (${a.ruta}): <b>${a.estado}</b> — Saldo: $${Number(a.saldo).toFixed(2)}` +
+                (a.vencidas > 0 ? ` (${a.vencidas} cuotas vencidas)` : '')
+            ).join('<br>');
+            box.style.display = 'block';
+        })
+        .catch(() => { box.style.display = 'none'; });
+}
 
 function calcularCuota() {
     const monto = parseFloat(document.getElementById('calcMonto').value) || 0;
@@ -9770,6 +9801,63 @@ def pagina_descarga_avanta():
     </script>
 </body>
 </html>''')
+
+@app.route("/api/central-riesgo")
+def api_central_riesgo():
+    if not session.get("autenticado"):
+        return jsonify({"status": "error", "message": "No autorizado"}), 401
+
+    cedula = str(request.args.get("cedula") or "").strip()
+    if len(cedula) < 6 or cedula in ("0000000000", "1111111111", "1234567890"):
+        return jsonify({"status": "ok", "alertas": []})
+
+    emp_id = int(session.get("empresa_id") or 1)
+    rid_actual = int(session.get("ruta_id") or 1)
+    conn = get_db()
+    alertas = []
+    try:
+        with conn.cursor() as cursor:
+            # Permite consultar todas las rutas de la MISMA empresa sin salir del aislamiento RLS
+            cursor.execute("SELECT set_config('avanta.route_id', '', true)")
+            cursor.execute("""
+                SELECT c.id, c.nombre, c.estado, c.monto_total, c.ruta_id,
+                       COALESCE(r.nombre, 'Otra Ruta') AS ruta_nombre,
+                       COALESCE((SELECT SUM(p.valor_pagado) FROM pagos p WHERE p.cliente_id = c.id), 0) AS pagado,
+                       COALESCE((SELECT COUNT(*) FROM pagos p WHERE p.cliente_id = c.id AND p.pagado = 0 AND p.fecha < CURRENT_DATE::text), 0) AS cuotas_vencidas
+                FROM clientes c
+                LEFT JOIN rutas r ON r.id = c.ruta_id
+                WHERE COALESCE(c.empresa_id, 1) = %s
+                  AND TRIM(COALESCE(c.identificacion, '')) = %s
+                ORDER BY c.id DESC
+                LIMIT 5
+            """, (emp_id, cedula))
+
+            for row in cursor.fetchall():
+                d = dict(row)
+                saldo = max(Decimal("0.00"), Decimal(str(d.get("monto_total") or "0")) - Decimal(str(d.get("pagado") or "0")))
+                estado = str(d.get("estado") or "Activo")
+                vencidas = int(d.get("cuotas_vencidas") or 0)
+                if estado in ("Lista Negra", "Bloqueado") or saldo > Decimal("0.01") or vencidas > 0:
+                    alertas.append({
+                        "nombre": d.get("nombre") or "Cliente",
+                        "ruta": d.get("ruta_nombre") or "Otra Ruta",
+                        "misma_ruta": int(d.get("ruta_id") or 0) == rid_actual,
+                        "estado": "Lista Negra" if estado in ("Lista Negra", "Bloqueado") else estado,
+                        "saldo": float(saldo),
+                        "vencidas": vencidas
+                    })
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        print(f"Error en api_central_riesgo: {e}")
+        return jsonify({"status": "error", "alertas": []}), 500
+    finally:
+        try:
+            _set_tenant_context(conn, emp_id, rid_actual)
+        except Exception:
+            pass
+
+    return jsonify({"status": "ok", "alertas": alertas})
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8080))
