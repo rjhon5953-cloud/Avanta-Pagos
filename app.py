@@ -7585,10 +7585,14 @@ def balance_guardar_movimiento():
                         SELECT COALESCE(SUM(monto), 0) AS total
                         FROM balance_movimientos
                         WHERE ruta_id = %s
-                          AND LOWER(TRIM(tipo)) IN ('salida', 'egreso', 'gasto')
-                          AND LEFT(COALESCE(fecha::text, ''), 10) = %s
-                          AND LOWER(COALESCE(concepto, '')) NOT LIKE '%%crédito%%'
-                          AND LOWER(COALESCE(concepto, '')) NOT LIKE '%%credito%%'
+                            AND LOWER(TRIM(tipo)) IN ('salida', 'egreso', 'gasto')
+                            AND LEFT(COALESCE(fecha::text, ''), 10) = %s
+                            AND LOWER(COALESCE(concepto, '')) NOT LIKE '%%crédito%%'
+                            AND LOWER(COALESCE(concepto, '')) NOT LIKE '%%credito%%'
+                            AND LOWER(COALESCE(concepto, '')) NOT LIKE '%%renovaci%%'
+                            AND LOWER(COALESCE(categoria, '')) NOT LIKE '%%retiro%%'
+                            AND LOWER(COALESCE(categoria, '')) NOT LIKE '%%bóveda%%'
+                            AND LOWER(COALESCE(categoria, '')) NOT LIKE '%%boveda%%'
                     """, (rid, hoy_iso))
                     gastado_hoy = Decimal(str(cursor.fetchone()["total"] or "0"))
                     if (gastado_hoy + monto) > permisos["tope_gasto_diario"]:
@@ -7620,7 +7624,16 @@ def eliminar_gasto(gasto_id):
     try:
         with conn.cursor() as cursor:
             # 🛡️ FIJADO: Estructura segura con liberación obligatoria del canal en el pool
-            cursor.execute("DELETE FROM balance_movimientos WHERE id = %s AND ruta_id = %s", (gasto_id, int(session.get("ruta_id") or 0)))
+            cursor.execute("""
+                DELETE FROM balance_movimientos
+                WHERE id = %s AND ruta_id = %s
+                  AND LOWER(COALESCE(categoria, '')) NOT LIKE '%%inyecc%%'
+                  AND LOWER(COALESCE(categoria, '')) NOT LIKE '%%retiro%%'
+                  AND LOWER(COALESCE(categoria, '')) NOT LIKE '%%bóveda%%'
+                  AND LOWER(COALESCE(categoria, '')) NOT LIKE '%%boveda%%'
+                  AND LOWER(COALESCE(concepto, '')) NOT LIKE '%%capital entregado%%'
+                  AND LOWER(COALESCE(concepto, '')) NOT LIKE '%%microseguro%%'
+            """, (gasto_id, int(session.get("ruta_id") or 0)))
         conn.commit()
     except Exception as e:
         print(f"Error al eliminar gasto contable: {e}")
@@ -9160,7 +9173,7 @@ def api_procesar_cierre_caja():
                 "status": "error",
                 "message": "El administrador ha bloqueado el cierre de caja para esta ruta."
             }), 403
-        return redirect("/balance")
+        return redirect("/menu/balance")
 
     import json as _json_cierre
     efectivo_sistema = Decimal(request.form.get("efectivo_sistema", "0.00")).quantize(Decimal("0.01"))
@@ -9312,7 +9325,14 @@ def api_editar_credito_hoy():
                 nombre_anterior = nombre_limpio
                 fecha_ini_dt = ahora_local().date()
 
+            cursor.execute("SELECT COALESCE(SUM(valor_pagado), 0) AS pag FROM pagos WHERE cliente_id = %s", (cli_id,))
+            if Decimal(str(cursor.fetchone()["pag"] or "0")) > 0:
+                return jsonify({"status": "error", "message": "No se puede editar un crédito que ya tiene abonos registrados."}), 400
 
+            perm_ed = obtener_permisos_ruta(conn, rid_edit)
+            if perm_ed["tope_credito"] > 0 and monto > perm_ed["tope_credito"]:
+                return jsonify({"status": "error", "message": f"El monto supera el tope máximo autorizado ({perm_ed['tope_credito']:.2f})."}), 403
+            
             cursor.execute("""
                 UPDATE clientes
                 SET nombre = COALESCE(NULLIF(%s, ''), nombre),
