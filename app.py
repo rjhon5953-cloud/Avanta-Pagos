@@ -619,6 +619,7 @@ def init_db_contable():
             cursor.execute("ALTER TABLE pagos ADD COLUMN IF NOT EXISTS longitud_cobro TEXT DEFAULT ''")
             cursor.execute("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS latitud_no_pago TEXT DEFAULT ''")
             cursor.execute("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS longitud_no_pago TEXT DEFAULT ''")
+            cursor.execute("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS fecha_promesa TEXT DEFAULT ''")
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS visitas_gps (
                     id SERIAL PRIMARY KEY,
@@ -2798,8 +2799,20 @@ HTML_TEMPLATE = """
             </div>
         </div>
 
-        <div style="margin-bottom:20px;">
+        <div style="margin-bottom:14px;">
             <input type="text" id="gnpComentarios" placeholder="Comentarios" style="width:100%; padding:14px; border:1px solid #64748b; border-radius:6px; font-size:14px; color:#0f172a; box-sizing:border-box;">
+        </div>
+        <div style="margin-bottom:20px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px;">
+            <div style="font-size:11.5px; font-weight:800; color:#0f2b5c; text-transform:uppercase; letter-spacing:0.3px; margin-bottom:8px;">
+                Promesa de Pago (Opcional)
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+                <button type="button" onclick="setPromesaDias(1)" style="flex:1; min-width:74px; padding:7px 6px; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:8px; font-size:11.5px; font-weight:800; cursor:pointer;">Mañana</button>
+                <button type="button" onclick="setPromesaDias(2)" style="flex:1; min-width:74px; padding:7px 6px; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:8px; font-size:11.5px; font-weight:800; cursor:pointer;">En 2 días</button>
+                <button type="button" onclick="setPromesaDias(3)" style="flex:1; min-width:74px; padding:7px 6px; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:8px; font-size:11.5px; font-weight:800; cursor:pointer;">En 3 días</button>
+                <button type="button" onclick="setPromesaDias(0)" style="padding:7px 10px; border:1px solid #e2e8f0; background:#ffffff; color:#64748b; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;">Quitar</button>
+            </div>
+            <input type="date" id="gnpFechaPromesa" style="width:100%; padding:10px 12px; border:1px solid #94a3b8; border-radius:8px; font-size:13.5px; font-weight:700; color:#0f172a; background:#ffffff; box-sizing:border-box;">
         </div>
 
         <div style="text-align:left; margin-bottom:28px;">
@@ -3934,6 +3947,21 @@ async function procesarPagoAPI(clienteId, numCuota, monto) {
     });
 }
 
+function setPromesaDias(dias) {
+    const inp = document.getElementById('gnpFechaPromesa');
+    if (!inp) return;
+    if (!dias) {
+        inp.value = '';
+        return;
+    }
+    const d = new Date();
+    d.setDate(d.getDate() + dias);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    inp.value = `${yyyy}-${mm}-${dd}`;
+}
+
 function ejecutarNoPago(clienteId, prevTipo = '', prevIds = '') {
     precalentarGpsVisita();
     gestionPreviaTipo = prevTipo;
@@ -3973,6 +4001,8 @@ function ejecutarNoPago(clienteId, prevTipo = '', prevIds = '') {
     setTxt('gnpSaldoTexto', saldoTxt);
     const elCom = document.getElementById('gnpComentarios');
     if (elCom) elCom.value = '';
+    const elProm = document.getElementById('gnpFechaPromesa');
+    if (elProm) elProm.value = '';
 
     document.getElementById('vistaGestorNoPago').style.display = 'flex';
     window.history.pushState({ modalAvanta: true }, '', window.location.href);
@@ -4022,11 +4052,13 @@ async function confirmarNoPagoGestor() {
 
     const razonNp = document.getElementById('gnpRazonSeleccionada')?.value || 'CLIENTE SIN DINERO';
     const comentariosNp = (document.getElementById('gnpComentarios')?.value || '').trim();
+    const fechaPromesaNp = (document.getElementById('gnpFechaPromesa')?.value || '').trim();
     const gpsNp = await obtenerGpsRapidoVisita();
     const urlNoPago = '/api/marcar_no_pago/' + clienteId;
     const payloadNp = {
         razon: razonNp,
         comentarios: comentariosNp,
+        fecha_promesa: fechaPromesaNp,
         latitud: gpsNp.latitud,
         longitud: gpsNp.longitud
     };
@@ -6884,7 +6916,17 @@ def dashboard_principal():
             lista_pg_c = [str(pg.get("fecha_pago_real") or "").strip() for pg in (c.get("pagos") or []) if float(pg.get("valor_pagado") or 0) > 0 and pg.get("fecha_pago_real")]
             raw_ult_p = sorted(lista_pg_c)[-1] if lista_pg_c else ""
         ult_pago_str = raw_ult_p[:19] if raw_ult_p else "Sin pagos previos"
-
+        fecha_prom_c = str(c.get("fecha_promesa") or "").strip()[:10]
+        html_badge_promesa = ""
+        if len(fecha_prom_c) == 10:
+            hoy_prom_ec = (datetime.utcnow() - timedelta(hours=5)).strftime("%Y-%m-%d")
+            f_prom_txt = f"{fecha_prom_c[8:10]}/{fecha_prom_c[5:7]}"
+            if fecha_prom_c == hoy_prom_ec:
+                html_badge_promesa = '<div style="margin:-4px 0 7px 0;"><span style="display:inline-flex; align-items:center; gap:4px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:2px 8px; border-radius:6px; font-size:10.5px; font-weight:800;">🤝 Promesa de pago HOY</span></div>'
+            elif fecha_prom_c < hoy_prom_ec:
+                html_badge_promesa = f'<div style="margin:-4px 0 7px 0;"><span style="display:inline-flex; align-items:center; gap:4px; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; padding:2px 8px; border-radius:6px; font-size:10.5px; font-weight:800;">⚠️ Promesa vencida ({f_prom_txt})</span></div>'
+            else:
+                html_badge_promesa = f'<div style="margin:-4px 0 7px 0;"><span style="display:inline-flex; align-items:center; gap:4px; background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; padding:2px 8px; border-radius:6px; font-size:10.5px; font-weight:800;">📅 Promesa: {f_prom_txt}</span></div>'
         # Inyección limpia en las tarjetas premium
         contexto_dash += f"""
         <div class="cliente-card-premium" id="cliente-card-{c_id}" data-cedula="{c.get('identificacion') or 'N/A'}" data-nombre="{c_nombre_lower}" data-mora="{clase_mora_badge}" data-estado="{estado_hoy}" data-frecuencia="{freq_slug}" data-dias="{dias_calculados}" data-es-adelanto="{1 if adelanto_real > 0 else 0}" data-ultpago="{ult_pago_str}"
@@ -6899,7 +6941,7 @@ def dashboard_principal():
                         <span style="font-size:11px; font-weight:700; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{c_referencia}</span>
                     </div>
                     <div style="font-size:14.5px; font-weight:900; color:#0f172a; letter-spacing:-0.2px; margin-bottom:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{c_nombre}</div>
-
+                    {html_badge_promesa}
                     <div style="display:grid; grid-template-columns:1fr 1.15fr 0.85fr; gap:4px; background:#f8fafc; border:1px solid #f1f5f9; border-radius:10px; padding:6px 8px; margin-bottom:8px;">
                         <div>
                             <div style="font-size:9.5px; font-weight:700; color:#64748b; text-transform:uppercase;">Vr. Cuota</div>
@@ -8466,9 +8508,9 @@ def api_marcar_pago(cliente_id, num_cuota):
             saldo_restante = max(Decimal("0.00"), Decimal(str(c["monto_total"])) - total_pagado)
 
             if saldo_restante <= 0:
-                cursor.execute("UPDATE clientes SET estado = 'Inactivo', fecha_gestion = NULL, enrutado_forzado = 0, saltado_hoy = 0 WHERE id = %s AND ruta_id = %s", (cliente_id, rid))
+                cursor.execute("UPDATE clientes SET estado = 'Inactivo', fecha_gestion = NULL, fecha_promesa = '', enrutado_forzado = 0, saltado_hoy = 0 WHERE id = %s AND ruta_id = %s", (cliente_id, rid))
             else:
-                cursor.execute("UPDATE clientes SET fecha_gestion = NULL, enrutado_forzado = 0, saltado_hoy = 0 WHERE id = %s AND ruta_id = %s", (cliente_id, rid))
+                cursor.execute("UPDATE clientes SET fecha_gestion = NULL, fecha_promesa = '', enrutado_forzado = 0, saltado_hoy = 0 WHERE id = %s AND ruta_id = %s", (cliente_id, rid))
 
             # 4. Asentar únicamente el dinero neto cobrado hoy en el turno activo del balance y registrar GPS
             if monto_efectivamente_aplicado > 0:
@@ -8593,6 +8635,12 @@ def api_marcar_no_pago(cliente_id):
     data_np = request.get_json(silent=True) or {}
     razon_np = str(data_np.get("razon") or "CLIENTE SIN DINERO").strip()[:120]
     comentarios_np = str(data_np.get("comentarios") or "").strip()[:300]
+    fecha_promesa_np = str(data_np.get("fecha_promesa") or "").strip()[:10]
+    if fecha_promesa_np:
+        try:
+            date.fromisoformat(fecha_promesa_np)
+        except ValueError:
+            fecha_promesa_np = ""
     lat_np = str(data_np.get("latitud") or "").strip()[:32]
     lon_np = str(data_np.get("longitud") or "").strip()[:32]
     ahora_ec_np = (datetime.utcnow() - timedelta(hours=5)).strftime("%Y-%m-%d %H:%M:%S")
@@ -8629,15 +8677,18 @@ def api_marcar_no_pago(cliente_id):
                        fecha_gestion = %s,
                        razon_no_pago = %s,
                        comentario_no_pago = %s,
+                       fecha_promesa = %s,
                        latitud_no_pago = COALESCE(NULLIF(%s, ''), latitud_no_pago),
                        longitud_no_pago = COALESCE(NULLIF(%s, ''), longitud_no_pago)
                  WHERE id = %s AND ruta_id = %s
                 """,
-                (ahora_ec_np, razon_np, comentarios_np, lat_np, lon_np, cliente_id, rid)
+                (ahora_ec_np, razon_np, comentarios_np, fecha_promesa_np, lat_np, lon_np, cliente_id, rid)
             )
 
             emp_id_gps = int(session.get("empresa_id") or 1)
             detalle_np = f"{razon_np} — {comentarios_np}".strip(" —")
+            if fecha_promesa_np:
+                detalle_np = f"{detalle_np} | Promesa: {fecha_promesa_np}".strip(" |")
             cursor.execute(
                 """
                 INSERT INTO visitas_gps (empresa_id, ruta_id, cliente_id, tipo_gestion, detalle, monto, latitud, longitud, fecha_hora)
