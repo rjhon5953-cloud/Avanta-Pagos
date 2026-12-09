@@ -615,6 +615,25 @@ def init_db_contable():
             cursor.execute("ALTER TABLE balance_movimientos ADD COLUMN IF NOT EXISTS empresa_id INTEGER DEFAULT 1")
             cursor.execute("ALTER TABLE configuracion ADD COLUMN IF NOT EXISTS ruta_id INTEGER DEFAULT 1")
             cursor.execute("ALTER TABLE configuracion ADD COLUMN IF NOT EXISTS empresa_id INTEGER DEFAULT 1")
+            cursor.execute("ALTER TABLE pagos ADD COLUMN IF NOT EXISTS latitud_cobro TEXT DEFAULT ''")
+            cursor.execute("ALTER TABLE pagos ADD COLUMN IF NOT EXISTS longitud_cobro TEXT DEFAULT ''")
+            cursor.execute("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS latitud_no_pago TEXT DEFAULT ''")
+            cursor.execute("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS longitud_no_pago TEXT DEFAULT ''")
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS visitas_gps (
+                    id SERIAL PRIMARY KEY,
+                    empresa_id INTEGER NOT NULL DEFAULT 1,
+                    ruta_id INTEGER NOT NULL DEFAULT 1,
+                    cliente_id INTEGER NOT NULL,
+                    tipo_gestion TEXT NOT NULL,
+                    detalle TEXT DEFAULT '',
+                    monto NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+                    latitud TEXT DEFAULT '',
+                    longitud TEXT DEFAULT '',
+                    fecha_hora TEXT NOT NULL
+                )
+            """)
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_visitas_gps_ruta_fecha ON visitas_gps(empresa_id, ruta_id, id DESC)")
 
             cursor.execute("SELECT COUNT(*) AS total FROM configuracion")
             res_cfg = cursor.fetchone()
@@ -3531,7 +3550,58 @@ function abrirGestorPago(clienteId, nombre, valorCuota, saldoTotal, diasMora = 0
     }
 }
 
+window._gpsVisitaCache = { lat: '', lon: '', ts: 0 };
+
+function precalentarGpsVisita() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function(pos) {
+        window._gpsVisitaCache = {
+            lat: pos.coords.latitude.toFixed(6),
+            lon: pos.coords.longitude.toFixed(6),
+            ts: Date.now()
+        };
+    }, function() {}, { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
+}
+
+function obtenerGpsRapidoVisita() {
+    return new Promise((resolve) => {
+        const ahora = Date.now();
+        if (window._gpsVisitaCache && window._gpsVisitaCache.lat && (ahora - window._gpsVisitaCache.ts) < 45000) {
+            resolve({ latitud: window._gpsVisitaCache.lat, longitud: window._gpsVisitaCache.lon });
+            return;
+        }
+        if (!navigator.geolocation) {
+            resolve({ latitud: window._gpsVisitaCache?.lat || '', longitud: window._gpsVisitaCache?.lon || '' });
+            return;
+        }
+        let listo = false;
+        const timer = setTimeout(() => {
+            if (!listo) {
+                listo = true;
+                resolve({ latitud: window._gpsVisitaCache?.lat || '', longitud: window._gpsVisitaCache?.lon || '' });
+            }
+        }, 1800);
+        navigator.geolocation.getCurrentPosition((pos) => {
+            const lat = pos.coords.latitude.toFixed(6);
+            const lon = pos.coords.longitude.toFixed(6);
+            window._gpsVisitaCache = { lat: lat, lon: lon, ts: Date.now() };
+            if (!listo) {
+                listo = true;
+                clearTimeout(timer);
+                resolve({ latitud: lat, longitud: lon });
+            }
+        }, () => {
+            if (!listo) {
+                listo = true;
+                clearTimeout(timer);
+                resolve({ latitud: window._gpsVisitaCache?.lat || '', longitud: window._gpsVisitaCache?.lon || '' });
+            }
+        }, { enableHighAccuracy: true, timeout: 1700, maximumAge: 60000 });
+    });
+}
+
 function abrirModalAbono(clienteId, numCuota, pendiente, valorCuota, diasMora = 0, prevTipo = '', prevIds = '') {
+    precalentarGpsVisita();
     gestionPreviaTipo = prevTipo;
     gestionPreviaIds = prevIds;
     diasMoraGlobalTemporal = parseInt(diasMora) || 0;
@@ -3739,7 +3809,7 @@ function ejecutarPago(clienteId, numCuota, pendiente) {
 let imagenComprimidaB64 = "";
 let fotoListaParaEnviar = false;
 
-function procesarPagoAPI(clienteId, numCuota, monto) {
+async function procesarPagoAPI(clienteId, numCuota, monto) {
     const zonaUsuario = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const ahoraDispositivo = new Date();
     const dia = String(ahoraDispositivo.getDate()).padStart(2, '0');
@@ -3750,13 +3820,17 @@ function procesarPagoAPI(clienteId, numCuota, monto) {
     const horaLocalFormateada = `${dia}/${mes}/${anio} ${horas}:${minutes}`;
     const metodoPago = (document.getElementById('gpMetodoPago')?.value || 'efectivo').toLowerCase();
 
+    const gpsCobro = await obtenerGpsRapidoVisita();
+
     const urlPago = '/api/marcar_pago/' + clienteId + '/' + numCuota;
     const payload = {
         monto: monto,
         hora_local: horaLocalFormateada,
         zona_usuario: zonaUsuario,
         dias_mora: diasMoraGlobalTemporal,
-        metodo_pago: metodoPago
+        metodo_pago: metodoPago,
+        latitud: gpsCobro.latitud,
+        longitud: gpsCobro.longitud
     };
 
     const guardarPagoOffline = () => {
@@ -3861,6 +3935,7 @@ function procesarPagoAPI(clienteId, numCuota, monto) {
 }
 
 function ejecutarNoPago(clienteId, prevTipo = '', prevIds = '') {
+    precalentarGpsVisita();
     gestionPreviaTipo = prevTipo;
     gestionPreviaIds = prevIds;
     document.getElementById('gnpClienteId').value = clienteId;
@@ -3947,8 +4022,14 @@ async function confirmarNoPagoGestor() {
 
     const razonNp = document.getElementById('gnpRazonSeleccionada')?.value || 'CLIENTE SIN DINERO';
     const comentariosNp = (document.getElementById('gnpComentarios')?.value || '').trim();
+    const gpsNp = await obtenerGpsRapidoVisita();
     const urlNoPago = '/api/marcar_no_pago/' + clienteId;
-    const payloadNp = { razon: razonNp, comentarios: comentariosNp };
+    const payloadNp = {
+        razon: razonNp,
+        comentarios: comentariosNp,
+        latitud: gpsNp.latitud,
+        longitud: gpsNp.longitud
+    };
 
     if (!navigator.onLine) {
         encolarAccionOffline({ tipo: 'no_pago', url: urlNoPago, payload: payloadNp, clienteId: clienteId });
@@ -8263,7 +8344,7 @@ def api_cliente_info(id):
 def api_marcar_pago(cliente_id, num_cuota):
     if not session.get("autenticado"):
         return jsonify({"status": "error", "message": "No autorizado"})
-        
+
     data_pago = request.get_json(silent=True) or request.form
     try:
         monto_recaudado = Decimal(str(data_pago.get("monto", "0")))
@@ -8281,7 +8362,9 @@ def api_marcar_pago(cliente_id, num_cuota):
         metodo_pago = "transferencia"
     else:
         metodo_pago = "efectivo"
-    
+
+    lat_cobro = str(data_pago.get("latitud") or "").strip()[:32]
+    lon_cobro = str(data_pago.get("longitud") or "").strip()[:32]
     rid = int(session.get("ruta_id") or 1)
     conn = get_db()
     with conn.cursor() as cur_f:
@@ -8329,16 +8412,33 @@ def api_marcar_pago(cliente_id, num_cuota):
                     monto_restante = round(monto_restante - pendiente_cuota, 2)
                     monto_efectivamente_aplicado += pendiente_cuota
                     cursor.execute(
-                        "UPDATE pagos SET pagado = 1, valor_pagado = %s, fecha_pago_real = %s, metodo_pago = %s WHERE id = %s AND ruta_id = %s",
-                        (p["valor"], fecha_hora_pago, metodo_pago, p["id"], rid)
+                        """
+                        UPDATE pagos
+                           SET pagado = 1,
+                               valor_pagado = %s,
+                               fecha_pago_real = %s,
+                               metodo_pago = %s,
+                               latitud_cobro = COALESCE(NULLIF(%s, ''), latitud_cobro),
+                               longitud_cobro = COALESCE(NULLIF(%s, ''), longitud_cobro)
+                         WHERE id = %s AND ruta_id = %s
+                        """,
+                        (p["valor"], fecha_hora_pago, metodo_pago, lat_cobro, lon_cobro, p["id"], rid)
                     )
                 else:
                     nuevo_pago_parcial = round(Decimal(str(p["valor_pagado"])) + monto_restante, 2)
                     monto_efectivamente_aplicado += monto_restante
                     monto_restante = Decimal("0.00")
                     cursor.execute(
-                        "UPDATE pagos SET valor_pagado = %s, fecha_pago_real = %s, metodo_pago = %s WHERE id = %s AND ruta_id = %s",
-                        (nuevo_pago_parcial, fecha_hora_pago, metodo_pago, p["id"], rid)
+                        """
+                        UPDATE pagos
+                           SET valor_pagado = %s,
+                               fecha_pago_real = %s,
+                               metodo_pago = %s,
+                               latitud_cobro = COALESCE(NULLIF(%s, ''), latitud_cobro),
+                               longitud_cobro = COALESCE(NULLIF(%s, ''), longitud_cobro)
+                         WHERE id = %s AND ruta_id = %s
+                        """,
+                        (nuevo_pago_parcial, fecha_hora_pago, metodo_pago, lat_cobro, lon_cobro, p["id"], rid)
                     )
 
             # 2. Evaluamos el estado REAL de la cuenta DESPUÉS de aplicar el pago
@@ -8364,13 +8464,13 @@ def api_marcar_pago(cliente_id, num_cuota):
             cursor.execute("SELECT COALESCE(SUM(valor_pagado), 0) AS total FROM pagos WHERE cliente_id = %s AND ruta_id = %s", (cliente_id, rid))
             total_pagado = Decimal(str(cursor.fetchone()["total"]))
             saldo_restante = max(Decimal("0.00"), Decimal(str(c["monto_total"])) - total_pagado)
-            
+
             if saldo_restante <= 0:
                 cursor.execute("UPDATE clientes SET estado = 'Inactivo', fecha_gestion = NULL, enrutado_forzado = 0, saltado_hoy = 0 WHERE id = %s AND ruta_id = %s", (cliente_id, rid))
             else:
                 cursor.execute("UPDATE clientes SET fecha_gestion = NULL, enrutado_forzado = 0, saltado_hoy = 0 WHERE id = %s AND ruta_id = %s", (cliente_id, rid))
 
-            # 4. Asentar únicamente el dinero neto cobrado hoy en el turno activo del balance
+            # 4. Asentar únicamente el dinero neto cobrado hoy en el turno activo del balance y registrar GPS
             if monto_efectivamente_aplicado > 0:
                 rid = int(session.get("ruta_id") or 1)
                 cursor.execute("SELECT valor FROM configuracion WHERE llave = 'fecha_jornada_activa' AND ruta_id = %s", (rid,))
@@ -8385,7 +8485,16 @@ def api_marcar_pago(cliente_id, num_cuota):
                     """,
                     (concepto_abono, monto_efectivamente_aplicado, turno_balance_pago, rid, metodo_pago)
                 )
-                
+
+                emp_id_gps = int(session.get("empresa_id") or 1)
+                cursor.execute(
+                    """
+                    INSERT INTO visitas_gps (empresa_id, ruta_id, cliente_id, tipo_gestion, detalle, monto, latitud, longitud, fecha_hora)
+                    VALUES (%s, %s, %s, 'PAGO', %s, %s, %s, %s, %s)
+                    """,
+                    (emp_id_gps, rid, cliente_id, f"Cuota #{num_cuota} ({metodo_pago})", monto_efectivamente_aplicado, lat_cobro, lon_cobro, fecha_hora_pago)
+                )
+
             conn.commit()
     except Exception as e:
         import traceback
@@ -8412,7 +8521,7 @@ def api_marcar_pago(cliente_id, num_cuota):
         f"🔢 *Cuota Procesada:* #{num_cuota}\n"
         f"📉 *Saldo Restante:* ${float(saldo_restante):.2f}\n"
     )
-    
+
     if saldo_restante <= 0:
         mensaje_ws += f"{linea_division}\n"
         mensaje_ws += "🎉 *¡FELICIDADES! CRÉDITO LIQUIDADO AL 100%* 🎉\n"
@@ -8429,9 +8538,9 @@ def api_marcar_pago(cliente_id, num_cuota):
         mensaje_ws += f"{linea_division}\n"
         mensaje_ws += "🙏 *¡Gracias por su puntualidad y pago!* 🙏\n"
         mensaje_ws += f"{linea_division}\n"
-        
+
     mensaje_ws += "_Sistema de Gestión de Cobros Avanta_"
-    
+
     titulo_estado_tk = "¡Gracias por su puntualidad y pago!"
     subtitulo_estado_tk = "Manteniendo su cuenta al día."
     tipo_alerta_tk = "ok"
@@ -8484,6 +8593,8 @@ def api_marcar_no_pago(cliente_id):
     data_np = request.get_json(silent=True) or {}
     razon_np = str(data_np.get("razon") or "CLIENTE SIN DINERO").strip()[:120]
     comentarios_np = str(data_np.get("comentarios") or "").strip()[:300]
+    lat_np = str(data_np.get("latitud") or "").strip()[:32]
+    lon_np = str(data_np.get("longitud") or "").strip()[:32]
     ahora_ec_np = (datetime.utcnow() - timedelta(hours=5)).strftime("%Y-%m-%d %H:%M:%S")
     conn = get_db()
     try:
@@ -8517,13 +8628,29 @@ def api_marcar_no_pago(cliente_id):
                        saltado_hoy = COALESCE(saltado_hoy, 0) + 1,
                        fecha_gestion = %s,
                        razon_no_pago = %s,
-                       comentario_no_pago = %s
+                       comentario_no_pago = %s,
+                       latitud_no_pago = COALESCE(NULLIF(%s, ''), latitud_no_pago),
+                       longitud_no_pago = COALESCE(NULLIF(%s, ''), longitud_no_pago)
                  WHERE id = %s AND ruta_id = %s
                 """,
-                (ahora_ec_np, razon_np, comentarios_np, cliente_id, rid)
+                (ahora_ec_np, razon_np, comentarios_np, lat_np, lon_np, cliente_id, rid)
+            )
+
+            emp_id_gps = int(session.get("empresa_id") or 1)
+            detalle_np = f"{razon_np} — {comentarios_np}".strip(" —")
+            cursor.execute(
+                """
+                INSERT INTO visitas_gps (empresa_id, ruta_id, cliente_id, tipo_gestion, detalle, monto, latitud, longitud, fecha_hora)
+                VALUES (%s, %s, %s, 'NO_PAGO', %s, 0.00, %s, %s, %s)
+                """,
+                (emp_id_gps, rid, cliente_id, detalle_np, lat_np, lon_np, ahora_ec_np)
             )
         conn.commit()
     except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
         print(f"Error crítico al registrar no pago del cliente: {e}")
         return jsonify({"status": "error", "message": "Error interno del servidor"}), 500
 
