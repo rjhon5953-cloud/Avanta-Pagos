@@ -6159,7 +6159,7 @@ def dashboard_principal():
             # 🎯 FIJADO DIRECTO CON TUS COLUMNAS REALES
             # Excluye créditos ya liquidados ($0.00) de Pendientes y oculta créditos antiguos ya renovados.
             cursor.execute("""
-                SELECT c.id, c.nombre, c.telefono, c.direccion, c.referencia, c.identificacion, c.frecuencia, c.cuotas, c.valor_cuota, c.monto_total, c.orden, c.estado, c.fecha_gestion, c.fecha_inicio
+                SELECT c.id, c.nombre, c.telefono, c.direccion, c.referencia, c.identificacion, c.frecuencia, c.cuotas, c.valor_cuota, c.monto_total, c.orden, c.estado, c.fecha_gestion, c.fecha_inicio, COALESCE(c.fecha_promesa, '') AS fecha_promesa
                 FROM clientes c
                 WHERE c.ruta_id = %s
                   AND NOT EXISTS (
